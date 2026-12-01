@@ -86,7 +86,7 @@ x64 and ARM64 only.
 
 Builds of this fork are published under **Releases** of this repository (every push to `main` makes one):
 
-* `*-x64-Installer.msi` – installer (x64), needs the .NET 11 Desktop Runtime
+* `*-x64-Installer.msi` – installer (x64, needs administrator rights), needs the .NET 11 Desktop Runtime
 * `*-FD.zip` – portable, framework-dependent, needs the .NET 11 Desktop Runtime
 * `*-SC.zip` – portable, self-contained, runs without an installed runtime
 
@@ -100,8 +100,9 @@ The MSI can be installed from the command line:
 
 `msiexec /i C:\Path\To\mRemoteNG-Installer.msi [/qn] [INSTALLDIR=value] [IGNOREPREREQUISITES=value] [/lv* <log path>]`
 
-When running silently (`/qn`) it installs **per-machine** (administrator rights needed). To install silently for
-the current user only, add `MSIINSTALLPERUSER=1 ALLUSERS=2`.
+The installer installs **per machine** into `Program Files` and needs administrator rights. It creates a Start
+menu entry and a desktop shortcut (both can be turned off in the feature selection). A per-user installation
+without administrator rights is not supported.
 
 | Argument/Property | Value | Description |
 |-|-|-|
@@ -109,8 +110,6 @@ the current user only, add `MSIINSTALLPERUSER=1 ALLUSERS=2`.
 | /lv* | log path | Writes a log file to the given location (quote paths with spaces). |
 | INSTALLDIR | folder path | Installation directory (quote paths with spaces). |
 | IGNOREPREREQUISITES | `0` or `1` | `1` continues even if a prerequisite check fails. |
-| ALLUSERS | `2` | Lets `MSIINSTALLPERUSER` choose the installation scope. |
-| MSIINSTALLPERUSER | `1` | With `ALLUSERS=2`, installs for the current user only. |
 
 ### Uninstall
 
