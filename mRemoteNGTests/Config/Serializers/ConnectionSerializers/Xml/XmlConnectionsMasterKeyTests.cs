@@ -14,6 +14,7 @@ using mRemoteNG.Security.MasterKeys;
 using mRemoteNG.Security.SymmetricEncryption;
 using mRemoteNG.Tree;
 using mRemoteNG.Tree.Root;
+using NSubstitute;
 using NUnit.Framework;
 
 namespace mRemoteNGTests.Config.Serializers.ConnectionSerializers.Xml;
@@ -129,5 +130,111 @@ public class XmlConnectionsMasterKeyTests
         new XmlConnectionsSaver(path, new SaveFilter()).Save(_model);
 
         Assert.That(Directory.GetFiles(_directory, "*.v2.9.bak"), Is.Empty);
+    }
+
+    private ConnectionTreeModel Load(string xml, IMasterKeyResolver resolver) =>
+        new XmlConnectionsDeserializer { MasterKeyResolver = resolver, DisplayName = "confCons.xml" }.Deserialize(xml);
+
+    [Test]
+    public void RoundTripThroughFile()
+    {
+        IMasterKeyResolver resolver = Substitute.For<IMasterKeyResolver>();
+        resolver.Unlock(Arg.Any<MasterKeyEnvelope>(), "confCons.xml").Returns(call =>
+        {
+            ((MasterKeyEnvelope)call[0]).TryUnlock(MasterPassword, out MasterKey key);
+            return key;
+        });
+
+        ConnectionTreeModel loaded = Load(Serialize(), resolver);
+
+        ConnectionInfo connection = loaded.GetRecursiveChildList().Single(c => c.Name == "con1");
+        Assert.That(connection.Hostname, Is.EqualTo("srv01"));
+        Assert.That(connection.Password, Is.EqualTo("s3cret!"));
+        RootNodeInfo loadedRoot = loaded.RootNodes.OfType<RootNodeInfo>().Single();
+        Assert.That(loadedRoot.MasterKeyProvider, Is.Not.Null);
+        Assert.That(loadedRoot.MasterKeyProvider.Envelope.KeyId, Is.EqualTo(_envelope.KeyId));
+        Assert.That(loadedRoot.Password, Is.True);
+    }
+
+    [Test]
+    public void ResolverReturnsNullGivesNull()
+    {
+        IMasterKeyResolver resolver = Substitute.For<IMasterKeyResolver>();
+        resolver.Unlock(Arg.Any<MasterKeyEnvelope>(), Arg.Any<string>()).Returns((MasterKey)null);
+
+        Assert.That(Load(Serialize(), resolver), Is.Null);
+    }
+
+    [Test]
+    public void TamperedEnvelopeGivesNoTree()
+    {
+        XmlDocument document = SecureXmlHelper.LoadXmlFromString(Serialize());
+        document.DocumentElement.SetAttribute("Protected", "mrng3$garbage");
+        IMasterKeyResolver resolver = Substitute.For<IMasterKeyResolver>();
+
+        ConnectionTreeModel loaded = null;
+        try
+        {
+            loaded = Load(document.OuterXml, resolver);
+        }
+        catch (Exception)
+        {
+        }
+
+        Assert.That(loaded, Is.Null);
+        resolver.DidNotReceiveWithAnyArgs().Unlock(default, default);
+    }
+
+    [Test]
+    public void TamperedBodyGivesNoTree()
+    {
+        XmlDocument document = SecureXmlHelper.LoadXmlFromString(Serialize());
+        string body = document.DocumentElement.InnerText;
+        document.DocumentElement.InnerText = body.Substring(0, body.Length - 8) + "AAAAAAA=";
+        IMasterKeyResolver resolver = Substitute.For<IMasterKeyResolver>();
+        resolver.Unlock(Arg.Any<MasterKeyEnvelope>(), Arg.Any<string>()).Returns(_key);
+
+        ConnectionTreeModel loaded = null;
+        try
+        {
+            loaded = Load(document.OuterXml, resolver);
+        }
+        catch (Exception)
+        {
+        }
+
+        Assert.That(loaded, Is.Null);
+    }
+
+    [Test]
+    public void StaleRememberedKeyFallsBackToPrompt()
+    {
+        var store = new RememberedMasterKeyStore(Path.Combine(_directory, "keys"));
+        MasterKeyEnvelope oldEnvelope = MasterKeyEnvelope.Create("Old-Passphrase-Kiwi-2024!", out MasterKey oldKey, iterations: 1000);
+        store.Remember(oldEnvelope, oldKey);
+        int prompts = 0;
+        var resolver = new InteractiveMasterKeyResolver(store, (_, _) =>
+        {
+            prompts++;
+            return new MasterPasswordAnswer(MasterPassword, false);
+        }, iterations: 1000);
+
+        ConnectionTreeModel loaded = Load(Serialize(), resolver);
+
+        Assert.That(loaded, Is.Not.Null);
+        Assert.That(prompts, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void LegacyFileLoadsWithoutMasterKey()
+    {
+        string legacy = new XmlConnectionSerializerFactory().Build(new AeadCryptographyProvider(), _model).Serialize(_root);
+        IMasterKeyResolver resolver = Substitute.For<IMasterKeyResolver>();
+
+        ConnectionTreeModel loaded = Load(legacy, resolver);
+
+        Assert.That(loaded.GetRecursiveChildList().Single(c => c.Name == "con1").Password, Is.EqualTo("s3cret!"));
+        Assert.That(loaded.RootNodes.OfType<RootNodeInfo>().Single().MasterKeyProvider, Is.Null);
+        resolver.DidNotReceiveWithAnyArgs().Unlock(default, default);
     }
 }

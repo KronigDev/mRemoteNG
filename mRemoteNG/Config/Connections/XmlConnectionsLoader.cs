@@ -29,7 +29,10 @@ namespace mRemoteNG.Config.Connections
         {
             FileDataProvider dataProvider = new(_connectionFilePath);
             string xmlString = dataProvider.Load();
-            XmlConnectionsDeserializer deserializer = new(PromptForPassword);
+            XmlConnectionsDeserializer deserializer = new(PromptForPassword)
+            {
+                DisplayName = Path.GetFileName(_connectionFilePath)
+            };
             return deserializer.Deserialize(xmlString);
         }
 

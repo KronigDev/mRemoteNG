@@ -15,6 +15,7 @@ using mRemoteNG.Container;
 using mRemoteNG.Messages;
 using mRemoteNG.Plugins;
 using mRemoteNG.Security;
+using mRemoteNG.Security.MasterKeys;
 using mRemoteNG.Tools;
 using mRemoteNG.Tree;
 using mRemoteNG.Tree.Root;
@@ -37,6 +38,13 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
         private double _confVersion;
         private XmlConnectionsDecryptor _decryptor;
         private bool _isDpapiProtected;
+        private bool _isMasterKeyProtected;
+
+        /// <summary>Unlocks files of format 3.0 (remembered key on this PC, or the master password prompt).</summary>
+        public IMasterKeyResolver? MasterKeyResolver { get; set; }
+
+        /// <summary>The name shown when asking for the master password (usually the file name).</summary>
+        public string DisplayName { get; set; } = "";
         private readonly string ConnectionFileName = "";
         // Must match the newest version written by XmlConnectionSerializerFactory,
         // otherwise the app refuses to open files it saved itself
@@ -67,7 +75,12 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
                 ConnectionTreeModel connectionTreeModel = new();
                 connectionTreeModel.AddRootNode(_rootNodeInfo);
 
-                if (_isDpapiProtected)
+                if (_isMasterKeyProtected)
+                {
+                    if (!UnlockWithMasterKey(rootXmlElement))
+                        return null;
+                }
+                else if (_isDpapiProtected)
                 {
                     string dpapiProtectedString = _xmlDocument.DocumentElement?.Attributes["Protected"]?.Value;
                     _decryptor.VerifyDpapiProtectedRoot(dpapiProtectedString);
@@ -140,11 +153,44 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
             _rootNodeInfo.Name = connectionsRootElement?.Attributes["Name"]?.Value.Trim();
         }
 
+        /// <summary>
+        /// Format 3.0: reads the key envelope from the root, gets the key from <see cref="MasterKeyResolver"/>
+        /// and decrypts everything with it. False when the user did not unlock the file.
+        /// </summary>
+        /// <exception cref="EncryptionException">The root does not hold a valid key envelope.</exception>
+        private bool UnlockWithMasterKey(XmlElement rootXmlElement)
+        {
+            string protectedString = rootXmlElement.GetAttribute("Protected");
+            if (!MasterKeyEnvelope.TryParse(protectedString, out MasterKeyEnvelope envelope))
+                throw new EncryptionException("The connections file does not contain a valid master key envelope.");
+
+            IMasterKeyResolver resolver = MasterKeyResolver ?? new InteractiveMasterKeyResolver();
+            MasterKey key = resolver.Unlock(envelope, DisplayName);
+            if (key == null)
+            {
+                Runtime.ConnectionsService.IsConnectionsFileLoaded = false;
+                return false;
+            }
+
+            MasterKeyCryptographyProvider provider = new(key, envelope);
+            _rootNodeInfo.MasterKeyProvider = provider;
+            _rootNodeInfo.Password = true;
+            _decryptor = new XmlConnectionsDecryptor(provider, _rootNodeInfo);
+            return true;
+        }
+
         private void CreateDecryptor(RootNodeInfo rootNodeInfo, XmlElement? connectionsRootElement = null)
         {
+            _isMasterKeyProtected = connectionsRootElement?.GetAttributeAsString("KeyProtection") == XmlRootNodeSerializer.MasterKeyProtectionMarker
+                                    && _confVersion >= 3.0;
             _isDpapiProtected = connectionsRootElement?.GetAttributeAsString("KeyProtection") == DpapiKeyProtectionMarker;
 
-            if (_isDpapiProtected)
+            if (_isMasterKeyProtected)
+            {
+                // The real decryptor is made once the key is unlocked (UnlockWithMasterKey).
+                _decryptor = null;
+            }
+            else if (_isDpapiProtected)
             {
                 _decryptor = new XmlConnectionsDecryptor(new DpapiCryptographyProvider(), rootNodeInfo)
                 {
