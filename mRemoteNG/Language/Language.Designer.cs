@@ -8663,5 +8663,14 @@ namespace mRemoteNG.Resources.Language {
                 return ResourceManager.GetString("ExportFailed", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This file was saved by an older version. It can only be opened once a master password is set for it..
+        /// </summary>
+        internal static string MasterPasswordRequiredToOpen {
+            get {
+                return ResourceManager.GetString("MasterPasswordRequiredToOpen", resourceCulture);
+            }
+        }
     }
 }

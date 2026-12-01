@@ -3139,4 +3139,7 @@ Nightly Channel includes Alphas, Betas &amp; Release Candidates.</value>
   <data name="ExportFailed" xml:space="preserve">
     <value>The export to {0} failed: {1}</value>
   </data>
+  <data name="MasterPasswordRequiredToOpen" xml:space="preserve">
+    <value>This file was saved by an older version. It can only be opened once a master password is set for it.</value>
+  </data>
 </root>

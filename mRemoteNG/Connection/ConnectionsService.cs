@@ -51,6 +51,9 @@ namespace mRemoteNG.Connection
 
         private MasterPasswordEnforcer? _masterPasswordEnforcer;
         private MasterKeyCryptographyProvider? _keyForNextLoad;
+
+        /// <summary>Shown when connections cannot be opened (file name, message, show cancel); replaceable for tests.</summary>
+        public Action<string, string, bool> LoadFailedDialog { get; set; } = DialogFactory.ShowLoadConnectionsFailedDialog;
         private IMasterKeyResolver? _masterKeyResolver;
 
         /// <summary>Unlocks files and databases in format 3.0 (remembered key or prompt); replaceable for tests.</summary>
@@ -194,7 +197,15 @@ namespace mRemoteNG.Connection
 
             if (newConnectionTreeModel == null)
             {
-                DialogFactory.ShowLoadConnectionsFailedDialog(connectionFileName, "Decrypting connection file failed", IsConnectionsFileLoaded);
+                LoadFailedDialog(connectionFileName, "Decrypting connection file failed", IsConnectionsFileLoaded);
+                return;
+            }
+
+            // A file from an older version is only opened once it has a master password: there is
+            // no state in which connections are open but cannot be saved.
+            if (!import && !MoveToMasterKey(newConnectionTreeModel, useDatabase, connectionFileName))
+            {
+                LoadFailedDialog(connectionFileName, Language.MasterPasswordRequiredToOpen, IsConnectionsFileLoaded);
                 return;
             }
 
@@ -212,8 +223,6 @@ namespace mRemoteNG.Connection
             }
 
             ConnectionTreeModel = newConnectionTreeModel;
-            if (!import)
-                MoveToMasterKey(newConnectionTreeModel, useDatabase, connectionFileName);
             UpdateCustomConsPathSetting(connectionFileName);
             RaiseConnectionsLoadedEvent(oldConnectionTreeModel, newConnectionTreeModel, oldIsUsingDatabaseValue, useDatabase, connectionFileName);
             Runtime.MessageCollector.AddMessage(MessageClass.DebugMsg, $"Connections loaded using {connectionLoader.GetType().Name}");
@@ -224,19 +233,17 @@ namespace mRemoteNG.Connection
         /// get a master password and are saved again at once in format 3.0; their backups are
         /// re-encrypted as far as they can be opened without asking.
         /// </summary>
-        private void MoveToMasterKey(ConnectionTreeModel model, bool useDatabase, string connectionFileName)
+        /// <returns>False when the user did not set a master password: the connections must not be opened.</returns>
+        private bool MoveToMasterKey(ConnectionTreeModel model, bool useDatabase, string connectionFileName)
         {
             RootNodeInfo? root = model.RootNodes.OfType<RootNodeInfo>().FirstOrDefault();
             if (root == null || root.MasterKeyProvider != null)
-                return;
+                return true;
 
             string legacyPassword = MasterPasswordEnforcer.LegacyCustomPassword(root);
             string displayName = useDatabase ? Language.SQLServer.TrimEnd(':') : Path.GetFileName(connectionFileName);
             if (!MasterPasswordEnforcer.EnsureMasterKey(root, displayName))
-            {
-                Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg, Language.MasterPasswordNotSet);
-                return;
-            }
+                return false;
 
             bool saved;
             lock (SaveLock)
@@ -244,10 +251,11 @@ namespace mRemoteNG.Connection
 
             // Only once the file itself is safe under the new key are its backups rewritten.
             if (!saved || useDatabase || ProfileDataProvider is not null || string.IsNullOrEmpty(connectionFileName))
-                return;
+                return true;
 
             foreach (string backup in LegacyBackupReEncryptor.ReEncrypt(connectionFileName, root.MasterKeyProvider!, legacyPassword))
                 Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg, string.Format(Language.BackupNotReEncrypted, backup));
+            return true;
         }
 
         /// <summary>

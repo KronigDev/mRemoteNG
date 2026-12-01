@@ -139,5 +139,22 @@ namespace mRemoteNGTests.Connection
             Assert.That(_service.ChangeMasterPassword(), Is.False);
             Assert.That(root.MasterKeyProvider.Envelope, Is.SameAs(before));
         }
+
+        [Test]
+        public void CancelledMasterPasswordDoesNotOpenAnOldFile()
+        {
+            string legacy = LegacyFile();
+            File.WriteAllText(_file, legacy);
+            _resolver.CreateNew(Arg.Any<string>()).Returns(((MasterKeyEnvelope, MasterKey)?)null);
+            string shownMessage = null;
+            _service.LoadFailedDialog = (_, message, _) => shownMessage = message;
+
+            _service.LoadConnections(false, false, _file);
+
+            Assert.That(_service.ConnectionTreeModel, Is.Null);
+            Assert.That(_service.IsConnectionsFileLoaded, Is.False);
+            Assert.That(shownMessage, Does.Contain("master password"));
+            Assert.That(File.ReadAllText(_file), Is.EqualTo(legacy));
+        }
     }
 }
