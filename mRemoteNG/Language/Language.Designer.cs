@@ -8645,5 +8645,23 @@ namespace mRemoteNG.Resources.Language {
                 return ResourceManager.GetString("ImportNotUnlocked", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to PuTTY sessions are stored by PuTTY itself and cannot be exported. Select your connections or a folder instead..
+        /// </summary>
+        internal static string ExportPuttySessionsNotPossible {
+            get {
+                return ResourceManager.GetString("ExportPuttySessionsNotPossible", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The export to {0} failed: {1}.
+        /// </summary>
+        internal static string ExportFailed {
+            get {
+                return ResourceManager.GetString("ExportFailed", resourceCulture);
+            }
+        }
     }
 }

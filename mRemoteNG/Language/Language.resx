@@ -3133,4 +3133,10 @@ Nightly Channel includes Alphas, Betas &amp; Release Candidates.</value>
   <data name="ImportNotUnlocked" xml:space="preserve">
     <value>{0} was not imported: it was not unlocked with its master password.</value>
   </data>
+  <data name="ExportPuttySessionsNotPossible" xml:space="preserve">
+    <value>PuTTY sessions are stored by PuTTY itself and cannot be exported. Select your connections or a folder instead.</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>The export to {0} failed: {1}</value>
+  </data>
 </root>

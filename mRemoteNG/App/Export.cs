@@ -14,6 +14,8 @@ using mRemoteNG.Security.Factories;
 using mRemoteNG.Tree;
 using mRemoteNG.Tree.Root;
 using mRemoteNG.UI.Forms;
+using mRemoteNG.Messages;
+using mRemoteNG.Resources.Language;
 
 
 namespace mRemoteNG.App
@@ -74,6 +76,15 @@ namespace mRemoteNG.App
             }
         }
 
+        /// <summary>Why the target cannot be exported in this format, or null when it can.</summary>
+        internal static string? ExportProblem(ConnectionInfo exportTarget, SaveFormat saveFormat)
+        {
+            bool isPutty = exportTarget is PuttySessionInfo
+                           || exportTarget is RootPuttySessionsNodeInfo
+                           || exportTarget.GetRootParent() is RootPuttySessionsNodeInfo;
+            return isPutty ? Language.ExportPuttySessionsNotPossible : null;
+        }
+
         private static void SaveExportFile(string fileName,
                                            SaveFormat saveFormat,
                                            SaveFilter saveFilter,
@@ -81,6 +92,13 @@ namespace mRemoteNG.App
         {
             try
             {
+                string? problem = ExportProblem(exportTarget, saveFormat);
+                if (problem != null)
+                {
+                    Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg, problem);
+                    return;
+                }
+
                 ISerializer<ConnectionInfo, string> serializer;
                 switch (saveFormat)
                 {
@@ -114,6 +132,8 @@ namespace mRemoteNG.App
             }
             catch (Exception ex)
             {
+                // Shown, not only logged: the user is waiting for the file.
+                Runtime.MessageCollector.AddMessage(MessageClass.ErrorMsg, string.Format(Language.ExportFailed, fileName, ex.Message));
                 Runtime.MessageCollector.AddExceptionStackTrace($"Export.SaveExportFile(\"{fileName}\") failed.", ex);
             }
             finally
