@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - the user profile store uses at least 600 000 key derivation iterations
 - a wrong master password is reported with the number of attempts left; a file from an older version is only opened once a master password is set for it
 ### Fixed
+- fixed the installed program not starting (mRp.Contracts missing): the MSI now packs every file of the application build instead of an outdated list, and a newer package of the same version replaces the installed one
 - fixed the MSI installer rolling back every installation (error 1603) so nothing was installed and no Start menu entry or desktop shortcut was created: the custom action configuration was missing from the package
 - the master password prompt of an import shows the file name; cancelling it imports nothing instead of failing
 - exporting PuTTY sessions is refused with an explanation, and export errors are shown instead of only logged
@@ -41,6 +42,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - custom user fields are kept when connections are exported to and imported from CSV
 - nightly builds are Authenticode-signed when the NB_SIGNING_CERT_BASE64 and NB_SIGNING_CERT_PASSWORD secrets are set
 - CI workflow that builds mRemoteNG and runs the tests on every push and pull request to dev and main
+- updates come from the releases of this repository instead of mremoteng.org (which would install the official version): portable editions download the new self-contained ZIP (SHA-512 checked, ARM64 gets the ARM64 package); the installed edition installs the new MSI when it is signed with the configured code-signing certificate
 - every push to main publishes a release with all packages: x64/ARM64 ZIPs (framework-dependent and self-contained) and the x64 MSI installer
 - Log off for connection tabs: click the tab's icon, or choose Log off in the tab's right-click menu, to end the remote session instead of only disconnecting. RDP types Win+R, `shutdown /l /f`, Enter into the Windows session, a forced log off that closes open programs (so not while it is locked; keys follow the client's keyboard layout); SSH, Telnet and rlogin type `exit`. It asks first, with No as the default; Options > Advanced > "Ask before logging off a session" turns the question back on after "Do not show this message again"
 - #3581: before a connection file is first saved in a newer format, which older versions of mRemoteNG cannot open, a copy of it is kept in its earlier format, named after that format (e.g. confCons.xml.v2.6.bak), and the pruning of rolling backups never deletes it

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using mRemoteNG.Properties;
 
@@ -21,6 +22,12 @@ namespace mRemoteNG.App.Info
         public const string PREVIEW_MSI = "preview-update.txt";
         public const string NIGHTLY_MSI = "nightly-update.txt";
 
+        /// <summary>
+        /// The update files are assets of the latest release of this fork. The upstream address
+        /// (mremoteng.org) would offer the official version, which replaces this fork and cannot open
+        /// its connection files.
+        /// </summary>
+        public const string DefaultUpdateAddress = "https://github.com/KronigDev/mRemoteNG/releases/latest/download/";
 
         public static Uri GetUpdateChannelInfo()
         {
@@ -28,11 +35,25 @@ namespace mRemoteNG.App.Info
             return GetUpdateTxtUri(channel);
         }
 
-        private static string GetChannelFileName(string channel)
+        /// <summary>The address in the options, except the upstream one (saved by an earlier version) or none.</summary>
+        public static string EffectiveUpdateAddress(string storedAddress)
         {
-            return Runtime.IsPortableEdition
-                ? GetChannelFileNamePortableEdition(channel)
-                : GetChannelFileNameNormalEdition(channel);
+            if (string.IsNullOrWhiteSpace(storedAddress)
+                || storedAddress.IndexOf("mremoteng.org", StringComparison.OrdinalIgnoreCase) >= 0)
+                return DefaultUpdateAddress;
+            return storedAddress;
+        }
+
+        /// <summary>
+        /// The update file for this channel and edition. ARM64 gets its own files, so it is never
+        /// offered the x64 package.
+        /// </summary>
+        public static string GetChannelFileName(string channel, bool portable, Architecture architecture)
+        {
+            string fileName = portable ? GetChannelFileNamePortableEdition(channel) : GetChannelFileNameNormalEdition(channel);
+            return architecture == Architecture.Arm64
+                ? fileName.Replace(".txt", "-arm64.txt")
+                : fileName;
         }
 
         private static string GetChannelFileNameNormalEdition(string channel)
@@ -67,8 +88,11 @@ namespace mRemoteNG.App.Info
 
         private static Uri GetUpdateTxtUri(string channel)
         {
-            return new Uri(new Uri(Properties.OptionsUpdatesPage.Default.UpdateAddress),
-                           new Uri(GetChannelFileName(channel), UriKind.Relative));
+            string address = EffectiveUpdateAddress(Properties.OptionsUpdatesPage.Default.UpdateAddress);
+            if (!address.EndsWith("/", StringComparison.Ordinal))
+                address += "/";
+            return new Uri(new Uri(address),
+                           new Uri(GetChannelFileName(channel, Runtime.IsPortableEdition, RuntimeInformation.ProcessArchitecture), UriKind.Relative));
         }
 
         private static bool IsValidChannel(string s)

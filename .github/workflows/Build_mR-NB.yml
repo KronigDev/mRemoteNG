@@ -51,9 +51,6 @@ jobs:
             deployment: self-contained
             deploy_suffix: SC
     runs-on: ${{ matrix.runner }}
-    # Only run if:
-    # - manual dispatch, OR
-    # - push event AND commit message contains "NB release"
     # Runs on:
     # - every push to main (full release: portable ZIPs + MSI installer)
     # - a push to dev whose commit message contains "NB release" (nightly pre-release)
@@ -385,6 +382,20 @@ jobs:
           }
           $msi = Get-ChildItem "$Env:GITHUB_WORKSPACE\mRemoteNGInstaller\Installer\bin\x64\Release" -Recurse -Filter "*.msi" | Select-Object -First 1
           if (-not $msi) { throw "No MSI was produced" }
+          # Every file of the application build must be in the MSI (a missing DLL means the program does not start).
+          $appDir = "$Env:GITHUB_WORKSPACE\mRemoteNG\bin\x64\Release"
+          $appFiles = Get-ChildItem $appDir -Recurse -File | ForEach-Object { $_.Name }
+          $installer = New-Object -ComObject WindowsInstaller.Installer
+          $database = $installer.GetType().InvokeMember("OpenDatabase", "InvokeMethod", $null, $installer, @($msi.FullName, 0))
+          $view = $database.GetType().InvokeMember("OpenView", "InvokeMethod", $null, $database, @("SELECT FileName FROM File"))
+          $view.GetType().InvokeMember("Execute", "InvokeMethod", $null, $view, $null)
+          $msiFiles = @()
+          while ($record = $view.GetType().InvokeMember("Fetch", "InvokeMethod", $null, $view, $null)) {
+            $msiFiles += ($record.GetType().InvokeMember("StringData", "GetProperty", $null, $record, 1) -split '\|')[-1]
+          }
+          $missing = $appFiles | Where-Object { $msiFiles -notcontains $_ } | Sort-Object -Unique
+          if ($missing) { throw "Files missing from the MSI: $($missing -join ', ')" }
+          Write-Host "MSI contains all $($appFiles.Count) application files"
           Copy-Item $msi.FullName -Destination "${{ steps.version.outputs.msiname }}"
           if ($env:NB_SIGNING_CERT_PATH -and $env:NB_SIGNING_CERT_PASSWORD) {
             $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -Last 1
@@ -488,6 +499,37 @@ jobs:
           if (-not (Get-ChildItem -Filter "*.msi")) { throw "The MSI installer is missing" }
           if ((Get-ChildItem -Filter "*.zip").Count -ne 4) { throw "Expected 4 ZIP packages" }
 
+      - name: Create update files
+        # Read by the in-app updater from releases/latest/download/ (main releases only).
+        if: steps.version.outputs.prerelease != 'true'
+        shell: pwsh
+        env:
+          NB_SIGNING_CERT_BASE64: ${{ secrets.NB_SIGNING_CERT_BASE64 }}
+          NB_SIGNING_CERT_PASSWORD: ${{ secrets.NB_SIGNING_CERT_PASSWORD }}
+        run: |
+          $tag = '${{ steps.version.outputs.tag }}'
+          $version = '${{ steps.version.outputs.version }}.${{ steps.version.outputs.build }}'
+          $base = "https://github.com/${{ github.repository }}/releases/download/$tag"
+          $changelog = "https://raw.githubusercontent.com/${{ github.repository }}/$tag/CHANGELOG.md"
+          # The installed edition only runs an MSI signed by this certificate; without one it is offered no update.
+          $thumbprint = ''
+          if ($env:NB_SIGNING_CERT_BASE64 -and $env:NB_SIGNING_CERT_PASSWORD) {
+            $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new([Convert]::FromBase64String($env:NB_SIGNING_CERT_BASE64), $env:NB_SIGNING_CERT_PASSWORD)
+            $thumbprint = $cert.Thumbprint
+          }
+          function Write-UpdateFile([string[]] $names, [string] $package, [string] $certificateThumbprint) {
+            $file = Get-ChildItem -Filter $package | Select-Object -First 1
+            if (-not $file) { throw "Package $package not found" }
+            $hash = (Get-FileHash $file.FullName -Algorithm SHA512).Hash.ToUpperInvariant()
+            $lines = @("Version: $version", "dURL: $base/$($file.Name)", "clURL: $changelog", "Checksum: $hash")
+            if ($certificateThumbprint) { $lines += "CertificateThumbprint: $certificateThumbprint" }
+            foreach ($name in $names) { Set-Content -Path $name -Value $lines -Encoding ascii; Write-Host "$name -> $($file.Name)" }
+          }
+          # Installed edition (x64 MSI), portable editions (self-contained ZIPs) per architecture.
+          Write-UpdateFile @('update.txt', 'preview-update.txt', 'nightly-update.txt') '*-x64-Installer.msi' $thumbprint
+          Write-UpdateFile @('update-portable.txt', 'preview-update-portable.txt', 'nightly-update-portable.txt') '*-x64-SC.zip' ''
+          Write-UpdateFile @('update-portable-arm64.txt', 'preview-update-portable-arm64.txt', 'nightly-update-portable-arm64.txt') '*-arm64-SC.zip' ''
+
       - name: Create combined release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         env:
@@ -498,12 +540,13 @@ jobs:
           files: |
             *.zip
             *.msi
+            *update*.txt
           body: |
             ## ${{ steps.version.outputs.name }}
             
             ### 📦 Available Downloads
             
-            **Installer (MSI)** - x64, installs per machine or per user:
+            **Installer (MSI)** - x64, installs for all users (administrator rights needed):
             - Requires .NET 11 Desktop Runtime on user machine
             - File: `*-x64-Installer.msi`
             

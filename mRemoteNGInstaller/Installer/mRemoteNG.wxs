@@ -2,7 +2,10 @@
   <?include $(sys.CURRENTDIR)Includes\Config.wxi?>
   <Package Name="$(var.ProductNameWithPlatform)" Manufacturer="Profi-Kom Ltd." Version="$(var.ProductVersion)" UpgradeCode="$(var.UpgradeCode)" Language="1033" InstallerVersion="200" ProductCode="$(var.ProductCode)">
     
-    <MajorUpgrade DowngradeErrorMessage="!(loc.Upgrade_NewerVersionInstalled)" Schedule="afterInstallExecute" />
+    <!-- Every build carries the same MSI version, so a same-version package must replace the installed one.
+         The old installation is removed first (afterInstallValidate): removing it after the new one was
+         installed deleted files the new one had just put in place whenever component ids changed. -->
+    <MajorUpgrade DowngradeErrorMessage="!(loc.Upgrade_NewerVersionInstalled)" Schedule="afterInstallValidate" AllowSameVersionUpgrades="yes" />
     <MediaTemplate EmbedCab="yes" />
     <Binary Id="CustomActions.CA.dll" SourceFile="$(var.InstallerSolutionDir)mRemoteNGInstaller\CustomActions\bin\x64\$(var.Configuration)\net481\CustomActions.CA.dll" />
     <Property Id="MsiLogging" Value="v" />

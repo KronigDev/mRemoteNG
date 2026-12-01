@@ -94,6 +94,16 @@ For the ZIPs: unzip and start `mRemoteNG.exe`.
 
 > The official mRemoteNG downloads (website, winget) install the upstream version, not this fork.
 
+### Updates
+
+*Help → Check for updates* (and the check at start) looks at the latest release of this repository:
+
+* **Portable (`*-SC.zip`)** – downloads the new ZIP for your architecture; the SHA-512 checksum is verified.
+* **Installed (MSI)** – downloads and installs the new MSI, but only if it is signed with the code-signing
+  certificate configured in the release workflow (secrets `NB_SIGNING_CERT_BASE64`/`NB_SIGNING_CERT_PASSWORD`)
+  and Windows trusts that certificate. Without one, no update is offered to the installed edition; install the new
+  MSI by hand.
+
 ### Command line install (MSI)
 
 The MSI can be installed from the command line:

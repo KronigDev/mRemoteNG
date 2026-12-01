@@ -49,7 +49,7 @@ namespace mRemoteNG.Properties {
         
         [global::System.Configuration.ApplicationScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("https://mremoteng.org/")]
+        [global::System.Configuration.DefaultSettingValueAttribute("https://github.com/KronigDev/mRemoteNG/releases/latest/download/")]
         public string UpdateAddress {
             get {
                 return ((string)(this["UpdateAddress"]));
