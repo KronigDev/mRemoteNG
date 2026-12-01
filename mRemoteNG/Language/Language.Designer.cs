@@ -8528,5 +8528,50 @@ namespace mRemoteNG.Resources.Language {
                 return ResourceManager.GetString("MasterPasswordTooWeak", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No master password is set. Connections cannot be saved until you set one with File &gt; Change master password....
+        /// </summary>
+        internal static string MasterPasswordNotSet {
+            get {
+                return ResourceManager.GetString("MasterPasswordNotSet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The backup {0} could not be opened and still uses the old, weaker protection. Delete it if you do not need it..
+        /// </summary>
+        internal static string BackupNotReEncrypted {
+            get {
+                return ResourceManager.GetString("BackupNotReEncrypted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A master password is required. Use File &gt; Change master password... to change it..
+        /// </summary>
+        internal static string MasterPasswordCannotBeRemoved {
+            get {
+                return ResourceManager.GetString("MasterPasswordCannotBeRemoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change master password....
+        /// </summary>
+        internal static string ChangeMasterPassword {
+            get {
+                return ResourceManager.GetString("ChangeMasterPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The master password was changed..
+        /// </summary>
+        internal static string MasterPasswordChanged {
+            get {
+                return ResourceManager.GetString("MasterPasswordChanged", resourceCulture);
+            }
+        }
     }
 }

@@ -19,6 +19,7 @@ namespace mRemoteNG.UI.Menu
         private ToolStripMenuItem _mMenFileLoad;
         private ToolStripMenuItem _mMenFileSave;
         private ToolStripMenuItem _mMenFileSaveAs;
+        private ToolStripMenuItem _mMenFileChangeMasterPassword;
         private ToolStripMenuItem _mMenFileExit;
         private ToolStripSeparator _mMenFileSep2;
         private ToolStripSeparator _mMenFileSep1;
@@ -36,6 +37,7 @@ namespace mRemoteNG.UI.Menu
             _mMenFileLoad = new ToolStripMenuItem();
             _mMenFileSave = new ToolStripMenuItem();
             _mMenFileSaveAs = new ToolStripMenuItem();
+            _mMenFileChangeMasterPassword = new ToolStripMenuItem();
             _mMenFileSep2 = new ToolStripSeparator();
             _mMenFileSep1 = new ToolStripSeparator();
             _mMenFileExit = new ToolStripMenuItem();
@@ -50,6 +52,7 @@ namespace mRemoteNG.UI.Menu
                 _mMenFileLoad,
                 _mMenFileSave,
                 _mMenFileSaveAs,
+                _mMenFileChangeMasterPassword,
                 _mMenFileSep1,
                 _mMenToolsOptions,
                 _mMenFileSep2,
@@ -94,6 +97,13 @@ namespace mRemoteNG.UI.Menu
             _mMenFileSaveAs.Text = Language.SaveConnectionFileAs;
             _mMenFileSaveAs.Click += mMenFileSaveAs_Click;
             // 
+            // mMenFileChangeMasterPassword
+            // 
+            _mMenFileChangeMasterPassword.Name = "mMenFileChangeMasterPassword";
+            _mMenFileChangeMasterPassword.Size = new System.Drawing.Size(281, 22);
+            _mMenFileChangeMasterPassword.Text = Language.ChangeMasterPassword;
+            _mMenFileChangeMasterPassword.Click += mMenFileChangeMasterPassword_Click;
+            // 
             // mMenFileSep2
             // 
             _mMenFileSep2.Name = "mMenFileSep2";
@@ -129,6 +139,7 @@ namespace mRemoteNG.UI.Menu
             _mMenFileLoad.Text = Language.OpenConnectionFile;
             _mMenFileSave.Text = Language.SaveConnectionFile;
             _mMenFileSaveAs.Text = Language.SaveConnectionFileAs;
+            _mMenFileChangeMasterPassword.Text = Language.ChangeMasterPassword;
             _mMenToolsOptions.Text = Language.Options;
             _mMenFileExit.Text = Language.Exit;
         }
@@ -194,6 +205,11 @@ namespace mRemoteNG.UI.Menu
                     Properties.OptionsBackupPage.Default.BackupLocation = newFileName;
                 }
             }
+        }
+
+        private void mMenFileChangeMasterPassword_Click(object sender, EventArgs e)
+        {
+            Runtime.ConnectionsService.ChangeMasterPassword();
         }
 
         private void mMenFileExit_Click(object sender, EventArgs e)

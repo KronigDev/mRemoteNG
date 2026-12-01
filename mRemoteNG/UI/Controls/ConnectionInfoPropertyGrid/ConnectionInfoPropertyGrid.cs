@@ -359,20 +359,17 @@ namespace mRemoteNG.UI.Controls.ConnectionInfoPropertyGrid {
             if (e.ChangedItem.PropertyDescriptor?.Name != "Password")
                 return;
 
-            if (rootInfo.Password) {
-                string passwordName = Properties.OptionsDBsPage.Default.UseSQLServer ? Language.SQLServer.TrimEnd(':') : Path.GetFileName(Runtime.ConnectionsService.GetStartupConnectionFileName());
-                Optional<System.Security.SecureString> password = MiscTools.PasswordDialog(passwordName);
-
-                // operation cancelled, dont set a password
-                if (!password.Any() || password.First().Length == 0) {
-                    rootInfo.Password = false;
-                    return;
-                }
-
-                rootInfo.PasswordString = password.First().ConvertToUnsecureString();
-            } else {
-                rootInfo.PasswordString = "";
+            // The master password cannot be switched off any more; it is changed with
+            // File > Change master password...
+            if (!rootInfo.Password) {
+                rootInfo.Password = true;
+                MessageBox.Show(this, Language.MasterPasswordCannotBeRemoved, GeneralAppInfo.ProductName,
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
             }
+
+            if (rootInfo.MasterKeyProvider == null)
+                Runtime.ConnectionsService.ChangeMasterPassword();
         }
 
         private void UpdateInheritanceNode() {

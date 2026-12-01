@@ -3094,4 +3094,19 @@ Nightly Channel includes Alphas, Betas &amp; Release Candidates.</value>
   <data name="MasterPasswordTooWeak" xml:space="preserve">
     <value>This master password is too easy to guess. Use a longer passphrase.</value>
   </data>
+  <data name="MasterPasswordNotSet" xml:space="preserve">
+    <value>No master password is set. Connections cannot be saved until you set one with File &gt; Change master password...</value>
+  </data>
+  <data name="BackupNotReEncrypted" xml:space="preserve">
+    <value>The backup {0} could not be opened and still uses the old, weaker protection. Delete it if you do not need it.</value>
+  </data>
+  <data name="MasterPasswordCannotBeRemoved" xml:space="preserve">
+    <value>A master password is required. Use File &gt; Change master password... to change it.</value>
+  </data>
+  <data name="ChangeMasterPassword" xml:space="preserve">
+    <value>Change master password...</value>
+  </data>
+  <data name="MasterPasswordChanged" xml:space="preserve">
+    <value>The master password was changed.</value>
+  </data>
 </root>

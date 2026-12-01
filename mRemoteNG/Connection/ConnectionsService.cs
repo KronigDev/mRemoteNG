@@ -23,6 +23,8 @@ using mRemoteNG.Properties;
 using mRemoteNG.Config.UserProfiles;
 using mRemoteNG.Config.Serializers.ConnectionSerializers.Xml;
 using mRemoteNG.Security.Factories;
+using mRemoteNG.Security.MasterKeys;
+using System.Linq;
 
 namespace mRemoteNG.Connection
 {
@@ -47,13 +49,28 @@ namespace mRemoteNG.Connection
 
         public ConnectionTreeModel ConnectionTreeModel { get; private set; }
 
+        private MasterPasswordEnforcer? _masterPasswordEnforcer;
+
+        /// <summary>Sets or asks for the master password; replaceable for tests.</summary>
+        public MasterPasswordEnforcer MasterPasswordEnforcer
+        {
+            get => _masterPasswordEnforcer ??= new MasterPasswordEnforcer();
+            set => _masterPasswordEnforcer = value;
+        }
+
         public void NewConnectionsFile(string filename)
         {
             try
             {
                 filename.ThrowIfNullOrEmpty(nameof(filename));
                 ConnectionTreeModel newConnectionsModel = new();
-                newConnectionsModel.AddRootNode(new RootNodeInfo(RootNodeType.Connection));
+                RootNodeInfo rootNode = new(RootNodeType.Connection);
+                newConnectionsModel.AddRootNode(rootNode);
+                if (!MasterPasswordEnforcer.EnsureMasterKey(rootNode, Path.GetFileName(filename)))
+                {
+                    Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg, Language.MasterPasswordNotSet);
+                    return;
+                }
                 SaveConnections(newConnectionsModel, false, new SaveFilter(), filename, true);
                 LoadConnections(false, false, filename);
             }
@@ -166,9 +183,57 @@ namespace mRemoteNG.Connection
             }
 
             ConnectionTreeModel = newConnectionTreeModel;
+            if (!import)
+                MoveToMasterKey(newConnectionTreeModel, useDatabase, connectionFileName);
             UpdateCustomConsPathSetting(connectionFileName);
             RaiseConnectionsLoadedEvent(oldConnectionTreeModel, newConnectionTreeModel, oldIsUsingDatabaseValue, useDatabase, connectionFileName);
             Runtime.MessageCollector.AddMessage(MessageClass.DebugMsg, $"Connections loaded using {connectionLoader.GetType().Name}");
+        }
+
+        /// <summary>
+        /// Connections loaded from an older format (public default key, a legacy password or DPAPI)
+        /// get a master password and are saved again at once in format 3.0; their backups are
+        /// re-encrypted as far as they can be opened without asking.
+        /// </summary>
+        private void MoveToMasterKey(ConnectionTreeModel model, bool useDatabase, string connectionFileName)
+        {
+            RootNodeInfo? root = model.RootNodes.OfType<RootNodeInfo>().FirstOrDefault();
+            if (root == null || root.MasterKeyProvider != null)
+                return;
+
+            string legacyPassword = MasterPasswordEnforcer.LegacyCustomPassword(root);
+            string displayName = useDatabase ? Language.SQLServer.TrimEnd(':') : Path.GetFileName(connectionFileName);
+            if (!MasterPasswordEnforcer.EnsureMasterKey(root, displayName))
+            {
+                Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg, Language.MasterPasswordNotSet);
+                return;
+            }
+
+            SaveConnections(model, useDatabase, new SaveFilter(), connectionFileName, forceSave: true);
+
+            if (useDatabase || ProfileDataProvider is not null || string.IsNullOrEmpty(connectionFileName))
+                return;
+
+            foreach (string backup in LegacyBackupReEncryptor.ReEncrypt(connectionFileName, root.MasterKeyProvider!, legacyPassword))
+                Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg, string.Format(Language.BackupNotReEncrypted, backup));
+        }
+
+        /// <summary>
+        /// Asks for a new master password for the open connections and saves them under it.
+        /// </summary>
+        public bool ChangeMasterPassword()
+        {
+            RootNodeInfo? root = ConnectionTreeModel?.RootNodes.OfType<RootNodeInfo>().FirstOrDefault();
+            if (root == null)
+                return false;
+
+            string displayName = UsingDatabase ? Language.SQLServer.TrimEnd(':') : Path.GetFileName(ConnectionFileName);
+            if (!MasterPasswordEnforcer.ChangeMasterPassword(root, displayName))
+                return false;
+
+            SaveConnections();
+            Runtime.MessageCollector.AddMessage(MessageClass.InformationMsg, Language.MasterPasswordChanged);
+            return true;
         }
 
         /// <summary>
