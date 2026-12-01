@@ -55,12 +55,57 @@ namespace mRemoteNG.Connection.Protocol.PowerShell
                     // Set the username to Domain\Username if Domain is not empty
                     psUsername = $"{_connectionInfo.Domain}\\{_connectionInfo.Username}";
 
-                /* 
-                 * The PowerShell script is designed to facilitate multiple login attempts to a remote host using user-provided credentials,
-                 * with an option to specify the maximum number of attempts.
-                 * It handles username and password entry, attempts to establish a PSSession, and reports on login outcomes, ensuring a graceful exit in case of repeated failures.
-                 */
-                string psScriptBlock = $@"
+                // Setup process for script with arguments
+                //* The -NoProfile parameter would be a valuable addition but should be able to be deactivated.
+                string arguments = BuildArguments(_connectionInfo.Hostname, psUsername, _connectionInfo.Password, psLoginAttempts);
+                string hostname = _connectionInfo.Hostname.Trim().ToLower();
+                bool useLocalHost = hostname == "" || hostname.Equals("localhost");
+                if (useLocalHost)
+                {
+                    arguments = $@"-NoExit";
+                }
+                _consoleControl.StartProcess(psExe, arguments);
+
+                while (!_consoleControl.IsHandleCreated) break;
+                _handle = _consoleControl.Handle;
+                NativeMethods.SetParent(_handle, InterfaceControl.Handle);
+
+                Resize(this, new EventArgs());
+                base.Connect();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Runtime.MessageCollector?.AddExceptionMessage(Language.ConnectionFailed, ex);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// The PowerShell command line. The password is never on it in clear: it is passed as a
+        /// SecureString protected with DPAPI for the current Windows user (the format
+        /// ConvertFrom-SecureString writes), which only this user on this machine can read back.
+        /// </summary>
+        internal static string BuildArguments(string hostname, string username, string password, int loginAttempts)
+        {
+            string protectedPassword = string.IsNullOrEmpty(password)
+                ? ""
+                : Convert.ToHexString(System.Security.Cryptography.ProtectedData.Protect(
+                      System.Text.Encoding.Unicode.GetBytes(password), null,
+                      System.Security.Cryptography.DataProtectionScope.CurrentUser)).ToLowerInvariant();
+            return $@"-NoExit -Command ""& {{ {BuildScriptBlock()} }}"" -Hostname ""'{QuoteForPowerShell(hostname)}'"" -Username ""'{QuoteForPowerShell(username)}'"" -Password ""'{protectedPassword}'"" -LoginAttempts {loginAttempts}";
+        }
+
+        private static string QuoteForPowerShell(string value) => (value ?? "").Replace("'", "''");
+
+        /*
+         * The PowerShell script is designed to facilitate multiple login attempts to a remote host using user-provided credentials,
+         * with an option to specify the maximum number of attempts.
+         * It handles username and password entry, attempts to establish a PSSession, and reports on login outcomes, ensuring a graceful exit in case of repeated failures.
+         */
+        private static string BuildScriptBlock()
+        {
+            return $@"
                     [CmdletBinding()]
                     param (
                         [Parameter(Mandatory=$true)]
@@ -82,7 +127,7 @@ namespace mRemoteNG.Connection.Protocol.PowerShell
                         $AttributeCollection.Add($ParameterAttribute);
                         try {{
                             # Try converting the stored password to a secure string
-                            $PSBoundParameters.$($ParameterName) = ConvertTo-SecureString $Password -AsPlainText -Force -ErrorAction Stop;
+                            $PSBoundParameters.$($ParameterName) = ConvertTo-SecureString $Password -ErrorAction Stop;
                         }}
                         catch{{
                             # Create an empty SecureString if the password cannot be converted (if the password is empty)
@@ -185,31 +230,6 @@ namespace mRemoteNG.Connection.Protocol.PowerShell
                         }}
                     }}
                 ";
-
-                // Setup process for script with arguments
-                //* The -NoProfile parameter would be a valuable addition but should be able to be deactivated.
-                string arguments = $@"-NoExit -Command ""& {{ {psScriptBlock} }}"" -Hostname ""'{_connectionInfo.Hostname}'"" -Username ""'{psUsername}'"" -Password ""'{_connectionInfo.Password}'"" -LoginAttempts {psLoginAttempts}";
-                string hostname = _connectionInfo.Hostname.Trim().ToLower();
-                bool useLocalHost = hostname == "" || hostname.Equals("localhost");
-                if (useLocalHost)
-                {
-                    arguments = $@"-NoExit";
-                }
-                _consoleControl.StartProcess(psExe, arguments);
-
-                while (!_consoleControl.IsHandleCreated) break;
-                _handle = _consoleControl.Handle;
-                NativeMethods.SetParent(_handle, InterfaceControl.Handle);
-
-                Resize(this, new EventArgs());
-                base.Connect();
-                return true;
-            }
-            catch (Exception ex)
-            {
-                Runtime.MessageCollector?.AddExceptionMessage(Language.ConnectionFailed, ex);
-                return false;
-            }
         }
 
         public override void Focus()
