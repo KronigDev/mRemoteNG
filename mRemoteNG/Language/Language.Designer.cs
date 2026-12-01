@@ -8591,5 +8591,23 @@ namespace mRemoteNG.Resources.Language {
                 return ResourceManager.GetString("RememberedMasterPasswordsForgotten", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pass password in variable MRNG_PASSWORD.
+        /// </summary>
+        internal static string PasswordInEnvironment {
+            get {
+                return ResourceManager.GetString("PasswordInEnvironment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to %PASSWORD% puts the password on the command line, where other programs and logs can see it. Use 'Pass password in variable MRNG_PASSWORD' if the tool can read it from there..
+        /// </summary>
+        internal static string PasswordOnCommandLineWarning {
+            get {
+                return ResourceManager.GetString("PasswordOnCommandLineWarning", resourceCulture);
+            }
+        }
     }
 }

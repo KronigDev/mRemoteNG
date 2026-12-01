@@ -86,6 +86,9 @@ namespace mRemoteNG.Config.Settings
                 if (xEl.HasAttribute("RunElevated"))
                     extA.RunElevated = bool.Parse(xEl.Attributes["RunElevated"].Value);
 
+                if (xEl.HasAttribute("PasswordInEnvironment"))
+                    extA.PasswordInEnvironment = bool.Parse(xEl.Attributes["PasswordInEnvironment"].Value);
+
                 if (xEl.HasAttribute("WaitForExit"))
                 {
                     extA.WaitForExit = bool.Parse(xEl.Attributes["WaitForExit"].Value);

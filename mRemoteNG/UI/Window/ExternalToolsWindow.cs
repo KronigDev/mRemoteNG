@@ -49,6 +49,39 @@ namespace mRemoteNG.UI.Window
             _filenameVariableMenu = new VariableAutoCompleteMenu(FilenameTextBox);
             _argumentsVariableMenu = new VariableAutoCompleteMenu(ArgumentsCheckBox);
             _workingDirVariableMenu = new VariableAutoCompleteMenu(WorkingDirTextBox);
+            AddPasswordControls();
+        }
+
+        private readonly CheckBox _passwordInEnvironmentCheckBox = new();
+        private readonly Label _passwordOnCommandLineWarning = new();
+
+        /// <summary>
+        /// The option to hand the password over in an environment variable, and a warning while the
+        /// arguments put it on the command line.
+        /// </summary>
+        private void AddPasswordControls()
+        {
+            _passwordInEnvironmentCheckBox.Name = "PasswordInEnvironmentCheckBox";
+            _passwordInEnvironmentCheckBox.AutoSize = true;
+            _passwordInEnvironmentCheckBox.Dock = DockStyle.Fill;
+            _passwordInEnvironmentCheckBox.Text = Language.PasswordInEnvironment;
+            _passwordInEnvironmentCheckBox.Click += PropertyControl_ChangedOrLostFocus;
+            tableLayoutPanel1.Controls.Add(_passwordInEnvironmentCheckBox, 3, 4);
+
+            _passwordOnCommandLineWarning.Name = "PasswordOnCommandLineWarning";
+            _passwordOnCommandLineWarning.AutoSize = true;
+            _passwordOnCommandLineWarning.ForeColor = System.Drawing.Color.DarkOrange;
+            _passwordOnCommandLineWarning.Text = Language.PasswordOnCommandLineWarning;
+            _passwordOnCommandLineWarning.Visible = false;
+            tableLayoutPanel1.Controls.Add(_passwordOnCommandLineWarning, 1, 7);
+            tableLayoutPanel1.SetColumnSpan(_passwordOnCommandLineWarning, 3);
+
+            ArgumentsCheckBox.TextChanged += (_, _) => UpdatePasswordWarning();
+        }
+
+        private void UpdatePasswordWarning()
+        {
+            _passwordOnCommandLineWarning.Visible = ExternalToolArgumentParser.UsesPasswordVariable(ArgumentsCheckBox.Text);
         }
 
 
@@ -95,6 +128,8 @@ namespace mRemoteNG.UI.Window
             TryToIntegrateCheckBox.Text = Language.TryToIntegrate;
             ShowOnToolbarCheckBox.Text = Language.ShowOnToolbar;
             RunElevatedCheckBox.Text = Language.RunElevated;
+            _passwordInEnvironmentCheckBox.Text = Language.PasswordInEnvironment;
+            _passwordOnCommandLineWarning.Text = Language.PasswordOnCommandLineWarning;
 
             PropertiesGroupBox.Text = Language.ExternalToolProperties;
 
@@ -175,7 +210,9 @@ namespace mRemoteNG.UI.Window
             TryToIntegrateCheckBox.Checked = selectedTool?.TryIntegrate ?? false;
             ShowOnToolbarCheckBox.Checked = selectedTool?.ShowOnToolbar ?? false;
             RunElevatedCheckBox.Checked = selectedTool?.RunElevated ?? false;
+            _passwordInEnvironmentCheckBox.Checked = selectedTool?.PasswordInEnvironment ?? false;
             WaitForExitCheckBox.Enabled = !TryToIntegrateCheckBox.Checked;
+            UpdatePasswordWarning();
 
             ConnectionInfo previewConnection = selectedTool?.ConnectionInfo;
             _filenameVariableMenu.ConnectionInfo = previewConnection;
@@ -318,6 +355,7 @@ namespace mRemoteNG.UI.Window
                 selectedTool.TryIntegrate = TryToIntegrateCheckBox.Checked;
                 selectedTool.ShowOnToolbar = ShowOnToolbarCheckBox.Checked;
                 selectedTool.RunElevated = RunElevatedCheckBox.Checked;
+                selectedTool.PasswordInEnvironment = _passwordInEnvironmentCheckBox.Checked;
 
                 UpdateToolsListObjView();
             }

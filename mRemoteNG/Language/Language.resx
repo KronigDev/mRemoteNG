@@ -3115,4 +3115,10 @@ Nightly Channel includes Alphas, Betas &amp; Release Candidates.</value>
   <data name="RememberedMasterPasswordsForgotten" xml:space="preserve">
     <value>{0} remembered master password(s) were removed from this PC.</value>
   </data>
+  <data name="PasswordInEnvironment" xml:space="preserve">
+    <value>Pass password in variable MRNG_PASSWORD</value>
+  </data>
+  <data name="PasswordOnCommandLineWarning" xml:space="preserve">
+    <value>%PASSWORD% puts the password on the command line, where other programs and logs can see it. Use 'Pass password in variable MRNG_PASSWORD' if the tool can read it from there.</value>
+  </data>
 </root>

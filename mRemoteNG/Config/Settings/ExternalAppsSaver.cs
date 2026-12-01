@@ -44,6 +44,7 @@ namespace mRemoteNG.Config.Settings
                     xmlTextWriter.WriteAttributeString("WaitForExit", "", Convert.ToString(extA.WaitForExit));
                     xmlTextWriter.WriteAttributeString("TryToIntegrate", "", Convert.ToString(extA.TryIntegrate));
                     xmlTextWriter.WriteAttributeString("RunElevated", "", Convert.ToString(extA.RunElevated));
+                    xmlTextWriter.WriteAttributeString("PasswordInEnvironment", "", Convert.ToString(extA.PasswordInEnvironment));
                     xmlTextWriter.WriteAttributeString("ShowOnToolbar", "", Convert.ToString(extA.ShowOnToolbar));
                     xmlTextWriter.WriteEndElement();
                 }

@@ -13,6 +13,22 @@ namespace mRemoteNG.Tools
     {
         private readonly ConnectionInfo _connectionInfo = connectionInfo;
 
+        /// <summary>
+        /// True when the arguments pass the password (%PASSWORD%): it is then visible in the process
+        /// list and in process-creation audit logs.
+        /// </summary>
+        public static bool UsesPasswordVariable(string arguments) =>
+            !string.IsNullOrEmpty(arguments) && arguments.IndexOf("%password%", StringComparison.OrdinalIgnoreCase) >= 0;
+
+        /// <summary>The password a tool gets: the connection's, or the default credentials' when it has none.</summary>
+        public string ResolvePassword()
+        {
+            string password = _connectionInfo.Password;
+            if (string.IsNullOrEmpty(password) && Properties.OptionsCredentialsPage.Default.EmptyCredentials == "custom")
+                password = OptionPasswords.Unprotect(Properties.OptionsCredentialsPage.Default.DefaultPassword);
+            return password ?? "";
+        }
+
         public string ParseArguments(string input)
         {
             List<Replacement> replacements = BuildReplacementList(input);
@@ -196,10 +212,7 @@ namespace mRemoteNG.Tools
                             replacement = Properties.OptionsCredentialsPage.Default.DefaultUsername;
                     break;
                 case "password":
-                    //replacement = _connectionInfo.Password.ConvertToUnsecureString();
-                    replacement = _connectionInfo.Password;
-                    if (string.IsNullOrEmpty(replacement) && Properties.OptionsCredentialsPage.Default.EmptyCredentials == "custom")
-                        replacement = OptionPasswords.Unprotect(Properties.OptionsCredentialsPage.Default.DefaultPassword);
+                    replacement = ResolvePassword();
                     break;
                 case "domain":
                     replacement = _connectionInfo.Domain;

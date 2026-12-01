@@ -28,6 +28,7 @@ namespace mRemoteNG.Tools
         private bool _tryIntegrate;
         private bool _showOnToolbar = true;
         private bool _runElevated;
+        private bool _passwordInEnvironment;
 
         #region Public Properties
 
@@ -97,6 +98,19 @@ namespace mRemoteNG.Tools
             set => SetField(ref _runElevated, value, nameof(RunElevated));
         }
 
+        /// <summary>
+        /// Hands the password to the tool in the environment variable <see cref="PasswordVariableName"/>
+        /// instead of on its command line, where every process can read it and audit logs record it.
+        /// Not available with <see cref="RunElevated"/> (Windows does not pass an environment there).
+        /// </summary>
+        public bool PasswordInEnvironment
+        {
+            get => _passwordInEnvironment;
+            set => SetField(ref _passwordInEnvironment, value, nameof(PasswordInEnvironment));
+        }
+
+        public const string PasswordVariableName = "MRNG_PASSWORD";
+
         public ConnectionInfo ConnectionInfo { get; set; } = new ConnectionInfo(); // Initialize to avoid CS8618
 
         public Icon Icon => File.Exists(FileName) ? MiscTools.GetIconFromFile(FileName) ?? Properties.Resources.mRemoteNG_Icon : Properties.Resources.mRemoteNG_Icon;
@@ -148,14 +162,20 @@ namespace mRemoteNG.Tools
 
         private void StartExternalProcess()
         {
-            Process process = new();
-            SetProcessProperties(process, ConnectionInfo);
+            Process process = new() { StartInfo = BuildStartInfo(ConnectionInfo) };
             process.Start();
 
             if (WaitForExit)
             {
                 process.WaitForExit();
             }
+        }
+
+        internal ProcessStartInfo BuildStartInfo(ConnectionInfo startConnectionInfo)
+        {
+            Process process = new();
+            SetProcessProperties(process, startConnectionInfo);
+            return process.StartInfo;
         }
 
         private void SetProcessProperties(Process process, ConnectionInfo startConnectionInfo)
@@ -194,6 +214,9 @@ namespace mRemoteNG.Tools
                         process.StartInfo.ArgumentList.Add(arg);
                     }
                 }
+
+                if (PasswordInEnvironment)
+                    process.StartInfo.Environment[PasswordVariableName] = argParser.ResolvePassword();
             }
             
             if (WorkingDir != "") 
