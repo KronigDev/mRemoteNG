@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [1.78.2]
 ### Fixed
+- fixed the Connection Frame Color not being shown; the frame is now painted in the window's non-client area
+- fixed VNC connections failing with VncSharpCore 1.2.1 because its cursor resource is missing; the default cursor is used instead and the connection completes
 - fixed app hanging on exit when PuTTY never read the password pipe; the pipe now times out and its name is no longer guessable
 - fixed the default disk drive redirection for new RDP connections coming back as "All" after a restart when "Local" or "Custom" was chosen, and an error about it in the log at every start
 - fixed random string generator never picking the last character of its pool
@@ -12,6 +14,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - fixed opening a connection that is already open, "Disconnect All But This" and "Disconnect Tabs To The Right" failing while the Options window is open in the same connection panel
 - fixed the RD Gateway taking its credentials from the connection's external credential provider instead of its own for 1Password and Passwordstate: a gateway set to either was not read from it unless the connection used the same provider, and on a connection using 1Password a gateway with typed credentials got none
 ### Added
+- "Connect With Credentials" in the connection context menu: open a connection once with another user name, domain and password without changing the saved connection
+- completion helper for variables in External Tools arguments, with a preview of the resolved command line
+- host status indicator in the connection tree: hosts are pinged and shown as online or offline (Options > Appearance, off by default)
+- tab names can follow the terminal title of SSH and Telnet sessions (Options > Tabs & Panels, off by default)
+- custom user fields are kept when connections are exported to and imported from CSV
+- nightly builds are Authenticode-signed when the NB_SIGNING_CERT_BASE64 and NB_SIGNING_CERT_PASSWORD secrets are set
+- CI workflow that builds mRemoteNG and runs the tests on every push and pull request to dev and main
 - Log off for connection tabs: click the tab's icon, or choose Log off in the tab's right-click menu, to end the remote session instead of only disconnecting. RDP types Win+R, `shutdown /l /f`, Enter into the Windows session, a forced log off that closes open programs (so not while it is locked; keys follow the client's keyboard layout); SSH, Telnet and rlogin type `exit`. It asks first, with No as the default; Options > Advanced > "Ask before logging off a session" turns the question back on after "Do not show this message again"
 - #3581: before a connection file is first saved in a newer format, which older versions of mRemoteNG cannot open, a copy of it is kept in its earlier format, named after that format (e.g. confCons.xml.v2.6.bak), and the pruning of rolling backups never deletes it
 - Option to stop sending the local display scaling factor (DPI) to RDP servers that scale the whole remote desktop with it (e.g. GNOME Remote Desktop on Linux, where a 125% Windows host made the remote desktop appear 25% larger); the option is on by default, so existing behaviour is unchanged
@@ -78,6 +87,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - #2502: Updated Polish translation
 
 ### Dependency update
+- AWSSDK.Core updated to 4.1.1.3, AWSSDK.EC2 updated to 4.1.7
 - #3bd2fe8: puttyng updated to x64 version (and signed)
 
 ## [1.77.3.1784]
