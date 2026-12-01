@@ -242,6 +242,15 @@ namespace mRemoteNG.UI.Forms
             settingsLoader.LoadSettings();
             // A step of its own: LoadSettings stops at its first failure, and this must not depend on the rest.
             OptionPasswords.ProtectStoredPasswords(messageCollector);
+            // Private keys left behind if mRemoteNG crashed while a PuTTY connection was open.
+            try
+            {
+                SecureTempFiles.DeleteLeftovers();
+            }
+            catch (Exception ex)
+            {
+                messageCollector.AddExceptionMessage("Removing leftover temporary key files failed", ex);
+            }
 
             MessageCollectorSetup.SetupMessageCollector(messageCollector, _messageWriters);
             MessageCollectorSetup.BuildMessageWritersFromSettings(_messageWriters);

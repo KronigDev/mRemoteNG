@@ -148,52 +148,13 @@ namespace mRemoteNG.Connection.Protocol
             }
         }
 
-        private static string WriteTemporaryPrivateKeyFile(string privateKey)
-        {
-            for (int attempt = 0; attempt < 5; attempt++)
-            {
-                string candidatePath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".ppk");
-                bool created = false;
-
-                try
-                {
-                    using (FileStream stream = new(candidatePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                    {
-                        created = true;
-                        using StreamWriter writer = new(stream);
-                        writer.Write(privateKey);
-                    }
-
-                    File.SetAttributes(candidatePath, FileAttributes.Temporary);
-                    return candidatePath;
-                }
-                catch (IOException) when (!created && File.Exists(candidatePath))
-                {
-                    // Candidate existed before we could create it; retry.
-                }
-                catch
-                {
-                    if (created)
-                    {
-                        try
-                        {
-                            if (File.Exists(candidatePath))
-                            {
-                                File.Delete(candidatePath);
-                            }
-                        }
-                        catch
-                        {
-                            // Preserve original exception.
-                        }
-                    }
-
-                    throw;
-                }
-            }
-
-            throw new IOException("Unable to create a unique temporary private-key file.");
-        }
+        /// <summary>
+        /// Writes a private key from a password manager for PuTTY to read. Kept in a folder and file
+        /// only the current Windows user can open (see <see cref="SecureTempFiles"/>), deleted when the
+        /// connection closes, and at the next start if mRemoteNG crashed.
+        /// </summary>
+        private static string WriteTemporaryPrivateKeyFile(string privateKey) =>
+            SecureTempFiles.CreateFile(".ppk", new System.Text.UTF8Encoding(false).GetBytes(privateKey));
 
         private void CleanupTemporaryPrivateKey()
         {
