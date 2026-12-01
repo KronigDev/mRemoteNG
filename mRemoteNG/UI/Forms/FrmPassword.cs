@@ -58,6 +58,9 @@ namespace mRemoteNG.UI.Forms
         /// </summary>
         private bool MasterPasswordMode { get; }
 
+        /// <summary>A message shown when the dialog opens, e.g. that the previous password was wrong.</summary>
+        public string? InitialStatus { get; set; }
+
         /// <summary>True when the user ticked "Remember on this PC" (master password mode only).</summary>
         public bool RememberOnThisPc => MasterPasswordMode && _chkRemember.Checked;
 
@@ -118,6 +121,8 @@ namespace mRemoteNG.UI.Forms
                 txtVerify.Visible = false;
             }
             FitToContents();
+            if (!string.IsNullOrEmpty(InitialStatus))
+                ShowStatus(InitialStatus);
             txtPassword.Focus();
         }
 

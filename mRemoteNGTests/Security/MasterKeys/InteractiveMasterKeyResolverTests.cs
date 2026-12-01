@@ -146,5 +146,23 @@ namespace mRemoteNGTests.Security.MasterKeys
 
             Assert.That(Resolver(Answers(calls)).CreateNew("file"), Is.Null);
         }
+
+        [Test]
+        public void UnlockTellsTheUserWhenThePasswordWasWrong()
+        {
+            MasterKeyEnvelope envelope = MasterKeyEnvelope.Create(Strong, out _, 1000);
+            List<string> errors = new();
+            var resolver = new InteractiveMasterKeyResolver(_store, (_, _, error) =>
+            {
+                errors.Add(error);
+                return new MasterPasswordAnswer(errors.Count < 3 ? "wrong" : Strong, false);
+            }, iterations: 1000);
+
+            Assert.That(resolver.Unlock(envelope, "file"), Is.Not.Null);
+
+            Assert.That(errors[0], Is.Null);
+            Assert.That(errors[1], Does.Contain("2"));
+            Assert.That(errors[2], Does.Contain("1"));
+        }
     }
 }

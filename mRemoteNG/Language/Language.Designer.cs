@@ -8627,5 +8627,14 @@ namespace mRemoteNG.Resources.Language {
                 return ResourceManager.GetString("PasswdGenDescriptionMachine", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The master password is wrong. {0} attempt(s) left..
+        /// </summary>
+        internal static string MasterPasswordWrong {
+            get {
+                return ResourceManager.GetString("MasterPasswordWrong", resourceCulture);
+            }
+        }
     }
 }

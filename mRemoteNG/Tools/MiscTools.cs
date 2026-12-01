@@ -42,12 +42,19 @@ namespace mRemoteNG.Tools
         /// Asks for the master password of a connections file. <paramref name="isNew"/> asks twice and
         /// enforces <see cref="Security.MasterKeys.MasterPasswordPolicy"/>. Returns null when cancelled.
         /// </summary>
-        public static Security.MasterKeys.MasterPasswordAnswer MasterPasswordDialog(string displayName, bool isNew)
+        public static Security.MasterKeys.MasterPasswordAnswer MasterPasswordDialog(string displayName, bool isNew) =>
+            MasterPasswordDialog(displayName, isNew, null);
+
+        /// <param name="message">Shown in the dialog, e.g. that the previous password was wrong; null for none.</param>
+        public static Security.MasterKeys.MasterPasswordAnswer MasterPasswordDialog(string displayName, bool isNew, string message)
         {
             Security.MasterKeys.MasterPasswordAnswer answer = null;
             void Ask()
             {
-                using FrmPassword passwordForm = new(displayName ?? string.Empty, isNew, masterPassword: true);
+                using FrmPassword passwordForm = new(displayName ?? string.Empty, isNew, masterPassword: true)
+                {
+                    InitialStatus = message
+                };
                 Optional<SecureString> password = FrmMain.IsCreated && FrmMain.Default.Visible
                     ? passwordForm.GetKey(FrmMain.Default)
                     : passwordForm.GetKey();

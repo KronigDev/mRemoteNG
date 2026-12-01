@@ -14,16 +14,23 @@ namespace mRemoteNG.Security.MasterKeys
         public const int MaximumAttempts = 3;
 
         private readonly RememberedMasterKeyStore _store;
-        private readonly Func<string, bool, MasterPasswordAnswer> _prompt;
+        private readonly Func<string, bool, string, MasterPasswordAnswer> _prompt;
         private readonly int _iterations;
 
         public InteractiveMasterKeyResolver()
-            : this(RememberedMasterKeyStore.Default, MiscTools.MasterPasswordDialog)
+            : this(RememberedMasterKeyStore.Default, (Func<string, bool, string, MasterPasswordAnswer>)MiscTools.MasterPasswordDialog)
         {
         }
 
         /// <param name="prompt">(displayName, isNewPassword) → answer, or null when cancelled.</param>
         public InteractiveMasterKeyResolver(RememberedMasterKeyStore store, Func<string, bool, MasterPasswordAnswer> prompt,
+                                            int iterations = MasterKeyEnvelope.DefaultIterations)
+            : this(store, prompt == null ? null : (name, isNew, _) => prompt(name, isNew), iterations)
+        {
+        }
+
+        /// <param name="prompt">(displayName, isNewPassword, message about the previous attempt or null) → answer, or null when cancelled.</param>
+        public InteractiveMasterKeyResolver(RememberedMasterKeyStore store, Func<string, bool, string, MasterPasswordAnswer> prompt,
                                             int iterations = MasterKeyEnvelope.DefaultIterations)
         {
             _store = store ?? throw new ArgumentNullException(nameof(store));
@@ -36,11 +43,16 @@ namespace mRemoteNG.Security.MasterKeys
             if (_store.TryRecall(envelope, out MasterKey remembered))
                 return remembered;
 
+            string error = null;
             for (int attempt = 0; attempt < MaximumAttempts; attempt++)
             {
-                MasterPasswordAnswer answer = _prompt(displayName, false);
+                MasterPasswordAnswer answer = _prompt(displayName, false, error);
                 if (answer == null) return null;
-                if (!envelope.TryUnlock(answer.Password, out MasterKey key)) continue;
+                if (!envelope.TryUnlock(answer.Password, out MasterKey key))
+                {
+                    error = string.Format(Resources.Language.Language.MasterPasswordWrong, MaximumAttempts - attempt - 1);
+                    continue;
+                }
 
                 if (answer.Remember)
                     TryRemember(envelope, key);
@@ -66,11 +78,13 @@ namespace mRemoteNG.Security.MasterKeys
 
         public (MasterKeyEnvelope Envelope, MasterKey Key)? CreateNew(string displayName)
         {
+            string error = null;
             while (true)
             {
-                MasterPasswordAnswer answer = _prompt(displayName, true);
+                MasterPasswordAnswer answer = _prompt(displayName, true, error);
                 if (answer == null) return null;
-                if (MasterPasswordPolicy.Validate(answer.Password) != null) continue;
+                error = MasterPasswordPolicy.Validate(answer.Password);
+                if (error != null) continue;
 
                 MasterKeyEnvelope envelope = MasterKeyEnvelope.Create(answer.Password, out MasterKey key, _iterations);
                 if (answer.Remember)

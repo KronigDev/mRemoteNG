@@ -3127,4 +3127,7 @@ Nightly Channel includes Alphas, Betas &amp; Release Candidates.</value>
   <data name="PasswdGenDescriptionMachine" xml:space="preserve">
     <value>Make a password value for the registry settings of this computer (dpapi-machine:, readable only on this computer).</value>
   </data>
+  <data name="MasterPasswordWrong" xml:space="preserve">
+    <value>The master password is wrong. {0} attempt(s) left.</value>
+  </data>
 </root>
