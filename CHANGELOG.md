@@ -3,6 +3,21 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [1.78.2]
+### Security
+- the connections file is now always encrypted as a whole under a master password (AES-256-GCM, PBKDF2-HMAC-SHA256 with 600 000 iterations); there is no built-in default key any more, so a copied file cannot be read without the master password. Files are saved in format 3.0, which older versions cannot open
+- a master password is required (at least 12 characters, not easy to guess); new files ask for it, files from older versions are moved to the new format when opened (a strong existing password is kept), and File > Change master password... changes it
+- "Remember on this PC" in the master password dialog keeps the key for the current Windows user (DPAPI) so that PC does not ask again; the file stays usable on any other PC with the master password. Options > Security can forget all remembered master passwords
+- rolling backups and .vX.Y.bak copies are re-encrypted under the master password when a file is moved to the new format; no old-format copy is kept any more
+- SQL Server/MySQL connection passwords are encrypted under the master password (AES-256-GCM) instead of the old AES-CBC scheme with an MD5 key; "save passwords" now also applies to VNC proxy and RD Gateway passwords
+- the DPAPI and "encrypt complete file" options are replaced by the master password
+- passwords kept in the options are always DPAPI-protected, also in the portable version; default connection passwords are no longer stored in clear in user.config
+- registry policy passwords can be stored as dpapi-machine: values (the key generator makes them); the old form is still read with a warning. The update proxy password from the registry is no longer copied to user.config in clear
+- the AWS access key and secret are stored DPAPI-protected instead of in clear in the registry
+- CSV export: passwords are off by default and including them asks first, because CSV holds them in clear
+- PowerShell connections no longer pass the password in clear on the command line
+- external tools can get the password in the environment variable MRNG_PASSWORD instead of %PASSWORD% on the command line; the editor warns when %PASSWORD% is used
+- temporary PuTTY private keys from password managers are kept in a folder only the current user can open, and leftovers are removed at start
+- the user profile store uses at least 600 000 key derivation iterations
 ### Fixed
 - fixed the Connection Frame Color not being shown; the frame is now painted in the window's non-client area
 - fixed VNC connections failing with VncSharpCore 1.2.1 because its cursor resource is missing; the default cursor is used instead and the connection completes

@@ -18,7 +18,9 @@ Configure the options page to modify functionalities as described.
 
 Encrypt Complete Connections File
 ---------------------------------
-Specifies the encryption engine used for encryption.
+.. deprecated:: v1.78.2
+   Ignored. The connections file is always encrypted as a whole under the master password
+   (see :doc:`../howtos/master_password`).
 
 - **Value Name:** ``EncryptCompleteConnectionsFile``
 - **Value Type:** ``REG_SZ``
@@ -30,12 +32,10 @@ Specifies the encryption engine used for encryption.
 
 Use DPAPI Protection
 --------------------
-.. versionadded:: v1.78.2
-
-Specifies whether the connections file is protected with Windows DPAPI (tied to the current
-Windows user account and machine) instead of a password-derived key. When enabled, the
-Encryption Engine, Block Cipher Mode and Key Derivation Iterations settings below have no effect,
-since DPAPI uses none of them. See :doc:`../howtos/dpapi_protection` for details.
+.. deprecated:: v1.78.2
+   Ignored. The connections file is always encrypted under the master password so that it stays
+   usable on several PCs; DPAPI is only used to remember the master password on one PC
+   (see :doc:`../howtos/master_password`).
 
 - **Value Name:** ``UseDpapiProtection``
 - **Value Type:** ``REG_SZ``
@@ -79,8 +79,12 @@ Specifies the number of iterations used in the encryption key derivation process
 - **Value Type:** ``REG_DWORD``
 - **Values:**
 
-  - Minimum: ``1000``
-  - Maximum: ``50000``
+  - Minimum: ``600000`` (lower values are raised to it)
+  - Maximum: ``10000000``
+
+.. note::
+   Applies to the user profile store. The connections file always uses PBKDF2-HMAC-SHA256 with
+   600 000 iterations.
 
 
 Registry Template
