@@ -205,6 +205,11 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
                 ? connectionCsv[headers.IndexOf("UserField")]
                 : "";
 
+            connectionRecord.UserFields =
+                headers.Contains("UserFields")
+                ? connectionCsv[headers.IndexOf("UserFields")]
+                : "";
+
             connectionRecord.EnvironmentTags =
                 headers.Contains("EnvironmentTags")
                 ? connectionCsv[headers.IndexOf("EnvironmentTags")]
@@ -862,6 +867,12 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Csv
             {
                 if (bool.TryParse(connectionCsv[headers.IndexOf("InheritMacAddress")], out bool value))
                     connectionRecord.Inheritance.MacAddress = value;
+            }
+
+            if (headers.Contains("InheritUserFields"))
+            {
+                if (bool.TryParse(connectionCsv[headers.IndexOf("InheritUserFields")], out bool value))
+                    connectionRecord.Inheritance.UserFields = value;
             }
 
             if (headers.Contains("InheritUserField"))
