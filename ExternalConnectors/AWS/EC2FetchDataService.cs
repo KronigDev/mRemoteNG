@@ -91,8 +91,14 @@ namespace ExternalConnectors.AWS
                     return;
                 // display gui and ask for data
                 AWSConnectionForm f = new();
-                f.tbAccesKeyID.Text = "" + key.GetValue("KeyID");
-                f.tbAccesKey.Text = "" + key.GetValue("Key");
+                f.tbAccesKeyID.Text = AwsSecretProtector.Unprotect(key.GetValue("KeyID") as string);
+                f.tbAccesKey.Text = AwsSecretProtector.Unprotect(key.GetValue("Key") as string);
+                // Values in clear from an earlier version are replaced at once, even if the dialog is cancelled.
+                foreach (string name in new[] { "KeyID", "Key" })
+                {
+                    if (key.GetValue(name) is string stored && stored != "" && !AwsSecretProtector.IsProtected(stored))
+                        key.SetValue(name, AwsSecretProtector.Protect(stored));
+                }
                 //f.tbRegion.Text = "" + key.GetValue("Region");
                 //if (f.tbRegion.Text == null || f.tbRegion.Text.Length < 2)
                 //    f.tbRegion.Text = region;
@@ -108,8 +114,9 @@ namespace ExternalConnectors.AWS
 
 
                 // write values to registry
-                key.SetValue("KeyID", awsKeyID);
-                key.SetValue("Key", awsKey);
+                // Never in clear (earlier versions stored both as plain text).
+                key.SetValue("KeyID", AwsSecretProtector.Protect(awsKeyID));
+                key.SetValue("Key", AwsSecretProtector.Protect(awsKey));
                 //key.SetValue("Region", region);
                 key.Close();
             }
