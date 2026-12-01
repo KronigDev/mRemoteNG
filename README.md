@@ -1,206 +1,152 @@
-<p align="Left">
-	Developing mRemoteNG to its fullest potential is my personal priority.<br>
-While the project remains non-commercial, it does come with ongoing costs — including VPS hosting for testing, AI tools, domain fees, and more. <br> If you find value in mRemoteNG and want to support its future, even a small donation from our community can make a huge difference.<br>
-Your support helps me keep the project secure, modern, and accessible for everyone who relies on it — and brings us closer to a brighter, more collaborative future.<br><br>
-Consider donating — every contribution counts!
-	<br><br>
-	<a href="https://www.paypal.com/paypalme/mremoteng">
-    	<img height='36' alt="PayPal" style='border:0px;height:36px;' src="https://img.shields.io/badge/%24-PayPal-blue.svg?label=Donate&logo=PayPal&style=flat-square">
-	</a><br>
-	<a href='https://ko-fi.com/Q5Q41I7JS' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi6.png?v=6' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
-  </a>
-</p>
+# mRemoteNG (KronigDev)
 
----
+A multi-protocol, tabbed remote connections manager for Windows: all your connections in one window.
 
-<p align="center">
-  <img width="450" src="https://github.com/mRemoteNG/mRemoteNG/blob/mRemoteNGProjectFiles/Header_dark.png">
-</p>
-  
-<p align="center">
-  An open source, multi-protocol, tabbed remote connections manager allowing you to view all of your connections in a simple yet powerful interface
-</p>
+This is a **private fork** of [mRemoteNG](https://github.com/mRemoteNG/mRemoteNG), maintained by KronigDev.
+It is based on the upstream development line 1.78.2 and adds its own changes on top (see below and
+[CHANGELOG.md](CHANGELOG.md)). It is not an official mRemoteNG release and is not supported by the upstream project.
 
-<p align="center">
-  <img alt="GitHub All Releases" src="https://img.shields.io/github/downloads/mremoteng/mremoteng/total?label=Overall%20Downloads&style=for-the-badge">
-</p>
+## What is different in this fork
 
-<p align="center">
-  <a href="https://www.reddit.com/r/mRemoteNG/">
-    <img alt="Subreddit subscribers" src="https://img.shields.io/reddit/subreddit-subscribers/mremoteng?label=Reddit&logo=Reddit&style=flat-square">
-  </a>
-  <a href="https://twitter.com/mremoteng">
-    <img alt="Twitter Follow" src="https://img.shields.io/twitter/follow/mremoteng?color=%231DA1F2&label=Twitter&logo=Twitter&style=flat-square">
-  </a>
-  <a href="https://app.element.io/#/room/#mremoteng:matrix.org">
-    <img alt="Element" src="https://img.shields.io/matrix/mremoteng:matrix.org?label=Join%20to%20chat%20about%20mRemoteNG&logo=element&style=social&link=https://app.element.io/#/room/#mremoteng:matrix.org">
-  </a>  
-</p>
+- **Encrypted connections, always.** The connections file is encrypted as a whole under a mandatory
+  master password (AES-256-GCM, PBKDF2-HMAC-SHA256 with 600 000 iterations). There is no built-in default
+  key any more, so a copied file cannot be read without the master password. The same file works on every PC
+  where you know the master password.
+- **Remember on this PC.** Optionally, the master password is remembered per PC and Windows user (DPAPI), so
+  that PC does not ask again.
+- **No secrets in clear anywhere else:** SQL storage, options, registry policies, AWS keys, PowerShell command
+  lines, external tools and temporary PuTTY keys were hardened. Details:
+  [master password how-to](mRemoteNGDocumentation/howtos/master_password.rst).
+- Feature branches from upstream merged: Connect With Credentials, custom user fields, External Tools variable
+  helper, host status indicator, terminal title as tab name, connection frame color fix, VNC cursor fix and others.
 
-<p align="center">
-  <a href="https://github.com/mRemoteNG/mRemoteNG/blob/develop/COPYING.TXT">
-    <img alt="License" src="https://img.shields.io/github/license/mremoteng/mremoteng?label=License&style=flat">
-  </a>
-  <a href="https://bestpractices.coreinfrastructure.org/projects/529">
-    <img alt="CII Best Practices" src="https://bestpractices.coreinfrastructure.org/projects/529/badge?style=flat">
-  </a>
-  <a href='https://mremoteng.readthedocs.io/en/latest/?badge=latest'>
-    <img src='https://readthedocs.org/projects/mremoteng/badge/?version=latest' alt='Documentation Status' />
-  </a>
-  <a href="https://gurubase.io/g/mremoteng">
-    <img alt="Gurubase" src="https://img.shields.io/badge/Gurubase-Ask%20mRemoteNG%20Guru-006BFF?style=flat-square">
-  </a>
-</p>
-
----
-
-| Channel | Build Status | Downloads |
-| ---------------|--------------|-----------|
-| Stable | ![Build status](https://ci.appveyor.com/api/projects/status/rqwxjxldail7btcf?svg=true) | [![Github Releases (by Release)](https://img.shields.io/github/downloads/mRemoteNG/mRemoteNG/v1.76.20/total.svg)](https://github.com/mRemoteNG/mRemoteNG/releases/tag/v1.76.20) |
-| Preview | ![Build status](https://ci.appveyor.com/api/projects/status/rqwxjxldail7btcf/branch/preview?svg=true) | [![Github Releases (by Release)](https://img.shields.io/github/downloads/mRemoteNG/mRemoteNG/v1.77.1/total.svg)](https://github.com/mRemoteNG/mRemoteNG/releases/tag/v1.77.1) |
-| Nightly | ![Build status](https://ci.appveyor.com/api/projects/status/rqwxjxldail7btcf/branch/develop?svg=true) | [![Github Releases](https://img.shields.io/github/downloads/mRemoteNG/mRemoteNG/20250916-v1.78.2-NB-(3177)/total.svg)](https://github.com/mRemoteNG/mRemoteNG/releases/tag/20250916-v1.78.2-NB-(3177)) |
+> **Note:** connection files saved by this fork use format 3.0. Older mRemoteNG versions, including the official
+> releases, cannot open them.
 
 ## Features
 
-The following protocols are supported:
+Supported protocols:
 
 * RDP (Remote Desktop Protocol)
 * VNC (Virtual Network Computing)
 * SSH (Secure Shell)
-* Telnet (TELecommunication NETwork)
-* HTTP/HTTPS (Hypertext Transfer Protocol)
-* rlogin (Remote Login)
-* Raw Socket Connections
-* Powershell remoting
+* Telnet
+* HTTP/HTTPS
+* rlogin
+* Raw socket connections
+* PowerShell remoting
 * AnyDesk
 
-For a detailed feature list and general usage support, refer to the [Documentation](https://mremoteng.readthedocs.io/en/latest/).
+General usage is described in the [mRemoteNG documentation](https://mremoteng.readthedocs.io/en/latest/)
+(upstream) and in the [mRemoteNGDocumentation](mRemoteNGDocumentation) folder of this repository.
 
-## Build environment
+## Branches and releases
 
-This project must be built on Windows using Visual Studio 2026 tooling and the .NET 11 SDK. Use the MSBuild.exe from the Visual Studio 2026 installation instead of the .NET Core `dotnet build` fallback; the Windows desktop project requires the Visual Studio build environment and COM/desktop targets.
+| Branch | Purpose |
+|--------|---------|
+| `dev`  | Development. All changes go here first. |
+| `main` | Stable state, merged from `dev`. Default branch. |
 
-The application, libraries, plugins, and tests target .NET 11. The WiX installer custom actions remain on .NET Framework 4.8.1 for DTF hosting compatibility.
+The branches of the upstream project are kept as tags named `archive/<branch>`.
 
-For local builds, prefer:
+GitHub Actions:
+
+* **CI Build and Test** (`.github/workflows/CI.yml`) builds the application and runs all tests on every push and
+  pull request to `dev` and `main`.
+* **Build_and_Release_mR-NB_MultiDeploy** (`.github/workflows/Build_mR-NB.yml`) builds x64 and ARM64, each
+  framework-dependent and self-contained, and publishes them as a GitHub release of this repository. It runs
+  when a commit message on `dev` or `main` contains `NB release`, or when started by hand.
+  The binaries are signed if the secrets `NB_SIGNING_CERT_BASE64` and `NB_SIGNING_CERT_PASSWORD` are set.
+* **Update Changelog After Renovate PR Merge** adds dependency updates to the changelog.
+
+## Installation
+
+### Supported operating systems
+
+* Windows 11
+* Windows 10, version 1809 or later
+* Windows Server 2019 / 2022 / 2025
+
+x64 and ARM64 only.
+
+### Requirements
+
+* [Microsoft .NET Desktop Runtime 11.0](https://dotnet.microsoft.com/download/dotnet/11.0)
+  (not needed for the self-contained ZIP)
+* Microsoft Visual C++ Redistributable 2015–2026:
+  [x64](https://aka.ms/vs/18/release/vc_redist.x64.exe) ·
+  [ARM64](https://aka.ms/vs/18/release/vc_redist.arm64.exe)
+* Microsoft Terminal Service Client 6.0 or later (for RDP)
+
+### Download
+
+Builds of this fork are published under **Releases** of this repository:
+
+* `*-FD.zip` – framework-dependent, needs the .NET 11 Desktop Runtime
+* `*-SC.zip` – self-contained, runs without an installed runtime
+
+Unzip and start `mRemoteNG.exe`. The release workflow does not build an MSI; the WiX installer project is in
+`mRemoteNGInstaller` and can be built locally.
+
+> The official mRemoteNG downloads (website, winget) install the upstream version, not this fork.
+
+### Command line install (MSI)
+
+If you built the MSI yourself, it can be installed from the command line:
+
+`msiexec /i C:\Path\To\mRemoteNG-Installer.msi [/qn] [INSTALLDIR=value] [IGNOREPREREQUISITES=value] [/lv* <log path>]`
+
+When running silently (`/qn`) it installs **per-machine** (administrator rights needed). To install silently for
+the current user only, add `MSIINSTALLPERUSER=1 ALLUSERS=2`.
+
+| Argument/Property | Value | Description |
+|-|-|-|
+| /qn | | Runs the installer silently. |
+| /lv* | log path | Writes a log file to the given location (quote paths with spaces). |
+| INSTALLDIR | folder path | Installation directory (quote paths with spaces). |
+| IGNOREPREREQUISITES | `0` or `1` | `1` continues even if a prerequisite check fails. |
+| ALLUSERS | `2` | Lets `MSIINSTALLPERUSER` choose the installation scope. |
+| MSIINSTALLPERUSER | `1` | With `ALLUSERS=2`, installs for the current user only. |
+
+### Uninstall
+
+* Portable/ZIP: delete the folder.
+* MSI: uninstall from *Settings → Apps*. If that is not possible, delete `%PROGRAMFILES%\mRemoteNG`, the
+  mRemoteNG entry under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\` and `HKLM\SOFTWARE\mRemoteNG`.
+* Optional: user data in `%LOCALAPPDATA%\mRemoteNG` (includes the remembered master passwords of this PC) and
+  connection files in `%APPDATA%\mRemoteNG`.
+
+## Building
+
+Build on Windows with the **Visual Studio 2026 MSBuild** (Visual Studio 2026 or Build Tools 2026 with the .NET
+desktop build tools) and the **.NET 11 SDK**. `dotnet build` alone does not work, because the RDP COM references
+need the Visual Studio MSBuild.
 
 ```powershell
-& "$env:ProgramFiles(x86)\Microsoft Visual Studio\2026\Enterprise\MSBuild\Current\Bin\MSBuild.exe" mRemoteNG.sln /p:Configuration=Debug /p:Platform=x64
+dotnet tool install --global dotnet-t4
+t4 mRemoteNG\Properties\AssemblyInfo.tt -P platformType=x64 -r:"mRemoteNG\libs\Microsoft.VisualStudio.Interop.dll"
+& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\18\BuildTools\MSBuild\Current\Bin\MSBuild.exe" mRemoteNGTests\mRemoteNGTests.csproj /p:Configuration=Release /p:Platform=x64
+dotnet test mRemoteNGTests\mRemoteNGTests.csproj --no-build -c Release -p:Platform=x64
 ```
 
-If your installation path differs, locate the VS2026 MSBuild from `vswhere.exe` first and then call that `MSBuild.exe` explicitly.
+If Visual Studio is installed in another place, find its MSBuild with `vswhere.exe`. Do not commit the
+`AssemblyInfo.cs` generated by the T4 step.
 
-## Plugin development workflow
+The application, libraries, plugins and tests target .NET 11. The WiX installer custom actions stay on
+.NET Framework 4.8.1.
 
-Plugin projects are built from a separate plugin-only solution and loaded from the app's plugin folder at runtime.
+### Plugins
 
-To build the plugin set:
+Plugins are built from a separate solution and loaded from the app's `Plugins` folder:
 
 ```powershell
 dotnet build mRemoteNG.Plugins.sln -c Release -p:Platform=x64
 ```
 
-Then copy the generated plugin DLLs into the app plugin folder, while keeping the shared contracts assembly in the app's `Assemblies` folder:
+See [README.plugins.md](README.plugins.md) for copying the plugin DLLs and the full workflow.
 
-The example below uses the x64 output path. For ARM64 builds, replace `x64` with `arm64`.
+## License
 
-```powershell
-Copy-Item .\mRemoteNG.PluginContracts\bin\x64\Release\net11.0-windows10.0.26100.0\mRp.Contracts.dll .\mRemoteNG\bin\x64\Release\Assemblies\
-Copy-Item .\mRemoteNG.Plugins.PortScan\bin\x64\Release\net11.0-windows10.0.26100.0\mRp.PortScan.dll .\mRemoteNG\bin\x64\Release\Plugins\
-Copy-Item .\mRemoteNG.Plugins.SshTransfer\bin\x64\Release\net11.0-windows10.0.26100.0\mRp.SshTransfer.dll .\mRemoteNG\bin\x64\Release\Plugins\
-Copy-Item .\mRemoteNG.Plugins.AWS\bin\x64\Release\net11.0-windows10.0.26100.0\mRp.AWS.dll .\mRemoteNG\bin\x64\Release\Plugins\
-Copy-Item .\mRemoteNG.Plugins.MultiAddress\bin\x64\Release\net11.0-windows10.0.26100.0\mRp.MultiAddress.dll .\mRemoteNG\bin\x64\Release\Plugins\
-```
-
-See [README.plugins.md](README.plugins.md) for the full workflow and details.
-
-## Installation
-
-### Supported Operating Systems
-
-- [Windows 11](https://en.wikipedia.org/wiki/Windows_11)
-- [Windows 10](https://en.wikipedia.org/wiki/Windows_10)
-- [Windows 8.1](https://en.wikipedia.org/wiki/Windows_8.1)
-- [Windows Server 2022](https://en.wikipedia.org/wiki/Windows_Server_2022)
-- [Windows Server 2019](https://en.wikipedia.org/wiki/Windows_Server_2019)
-- [Windows Server 2016](https://en.wikipedia.org/wiki/Windows_Server_2016)
-- [Windows Server 2012 R2](https://en.wikipedia.org/wiki/Windows_Server_2012_R2)
-
-#### Source package
-
-This contains the source code from which mRemoteNG is built.
-You will need to compile it yourself using Visual Studio.
-
-### Minimum Requirements
-
-Make sure you have the latest version installed:
-
-* [Microsoft .NET Desktop Runtime 11.0](https://dotnet.microsoft.com/download/dotnet/11.0)
-* Microsoft Visual C++ Redistributable 2015–2026 is needed:
- - [x64](https://aka.ms/vs/18/release/vc_redist.x64.exe)
- - [ARM64](https://aka.ms/vs/18/release/vc_redist.arm64.exe)
- - [x86](https://aka.ms/vs/18/release/vc_redist.x86.exe)
-* Microsoft Terminal Service Client 6.0 or later (needed if you use RDP with mstscax.dll and/or msrdp.ocx to be registered)
-
-### Download
-
-> :star: Starting Windows 11 you can use winget to install mRemoteNG. Just run `winget install -e --id mRemoteNG.mRemoteNG`
-
-mRemoteNG is available as a redistributable MSI package or as a portable ZIP package and can be downloaded from the following locations:
-* [GitHub](https://github.com/mRemoteNG/mRemoteNG/releases)
-* [Project Website](https://mremoteng.org/download)
-
-### Command line install
-
-The MSI package of mRemoteNG can be installed using the command line:
-
-`msiexec /i C:\Path\To\mRemoteNG-Installer.msi [/qn] [INSTALLDIR=value] [IGNOREPREREQUISITES=value] [/lv* <log path>]`
-
-**Note on privileges**: The MSI installer supports dual-mode installation. By default, it will prompt for an installation scope in the UI. When running silently (`/qn`), it skips the UI and installs **per-machine** by default (which requires Administrator privileges). If you want to silently install it for the current user without requiring Administrator privileges, you must set the `MSIINSTALLPERUSER=1 ALLUSERS=2` properties from the command line.
-
-| Argument/Property | Value | Description |
-|-|-|-|
-| /qn | `Silent Installation` | Will run the installer silently in the background. |
-| /lv* | `Silent Installation` | Will write a logfile to the specified location. (For paths that contain spaces, enclose the path in double quotes) |
-| INSTALLDIR | `folder path` | Allows you to set the installation directory from the command line. (For paths that contain spaces, enclose the path in double quotes) |
-| IGNOREPREREQUISITES | `0` or `1` | When set to `1`, the installer will not be halted if any prerequisite check is not met. Administrator privileges are still required for a per-machine installation. |
-| ALLUSERS | `2` | Enables single-package authoring so `MSIINSTALLPERUSER` can select the installation scope. |
-| MSIINSTALLPERUSER | `1` | With `ALLUSERS=2`, installs for the current user; omit this property for a per-machine installation. |
-
-## Manual Uninstall
-
-_If you are using the Portable version, simply deleting the folder that contains mRemoteNG should be sufficient. These uninstall instructions are only necessary for the normal binary .MSI installed version of mRemoteNG_
-
-* Delete the folder where mRemoteNG was installed. By default, this is:
-	`%PROGRAMFILES%\mRemoteNG` (for versions before 1.77 on a x64 Windows its `%programfiles(x86)%\mRemoteNG`)
-
-* Delete the mRemoteNG install entry from the following location. You may search for "mRemoteNG" in the DisplayName field:
-  * x86 Windows or mRemoteNG starting with v1.77: `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\`
-  * x64 Windows and mRemoteNG before 1.77: `HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\`
-* Remove the following registry key: `HKLM\SOFTWARE\mRemoteNG` (on x64 Windows with mRemoteNG before 1.77 it's `HKLM\SOFTWARE\WOW6432Node\mRemoteNG`)
-
-* (Optional) If you would also like to delete user data remove `%LOCALAPPDATA%\mRemoteNG`
-* (Optional) If you would also like to remove the connection configuration, delete `%APPDATA%\mRemoteNG`
-
-* (Optional) If no other software uses it, the "Microsoft Windows Desktop Runtime" may be uninstalled too.
-
-## Featured Projects
-
-* [PSmRemoteNG](https://github.com/realslacker/PSmRemoteNG) A module to create mRemoteNG connection files from PowerShell.
-* [mRemoteNGOpenVPN](https://github.com/T3los/mRemoteNGOpenVPN) A script that can be embedded as an external tool to control OpenVPN.
-* [mRemoteNG-Icons](https://github.com/bearlikelion/mRemoteNG-Icons) A collection of fancy icons to customize the connections
-
-## Contribute
-
-If you find mRemoteNG useful and would like to contribute, it would be greatly appreciated. When you contribute, you make it possible for the team to cover the costs of producing mRemoteNG.
-
-### Submit Code
-Check out the [Wiki page](https://github.com/mRemoteNG/mRemoteNG/wiki) on how to configure your development environment and submit a pull request.
-
-### Translate
-Check out the [Wiki page](https://github.com/mRemoteNG/mRemoteNG/wiki) on how to help make mRemoteNG a polyglot.
-
-</br>
-<p align="center">
-  <img alt="Developed with ReSharper" src="https://github.com/mRemoteNG/mRemoteNG/blob/mRemoteNGProjectFiles/icon_ReSharper.png">
-</p>
+mRemoteNG is licensed under the GNU General Public License v2.0, see [COPYING.txt](COPYING.txt).
+This fork keeps that license. Credits for the original project go to the mRemoteNG team and contributors,
+see [CREDITS.md](CREDITS.md).
