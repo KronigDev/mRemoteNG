@@ -13,6 +13,7 @@ using mRemoteNG.Connection;
 using mRemoteNG.Container;
 using mRemoteNG.Messages;
 using mRemoteNG.Security;
+using mRemoteNG.Security.MasterKeys;
 using mRemoteNG.Security.SymmetricEncryption;
 using mRemoteNG.Tools;
 using mRemoteNG.Tree;
@@ -47,6 +48,9 @@ namespace mRemoteNG.Config.Connections
                 Runtime.MessageCollector.AddMessage(MessageClass.InformationMsg, "Trying to save connection tree but the SQL read only checkbox is checked, aborting!");
                 return;
             }
+
+            if (rootTreeNode.MasterKeyProvider == null)
+                throw new MasterPasswordRequiredException();
 
             using (IDatabaseConnector dbConnector = DatabaseConnectorFactory.DatabaseConnectorFromSettings())
             {
@@ -114,62 +118,12 @@ namespace mRemoteNG.Config.Connections
             Runtime.MessageCollector.AddMessage(MessageClass.DebugMsg, "Saved local connection properties");
         }
 
-        private void UpdateRootNodeTable(RootNodeInfo rootTreeNode, IDatabaseConnector databaseConnector)
-        {
-            // TODO: use transaction, but method not used at all?
-            LegacyRijndaelCryptographyProvider cryptographyProvider = new();
-            string strProtected;
-            if (rootTreeNode != null)
-            {
-                if (rootTreeNode.Password)
-                {
-                    System.Security.SecureString password = rootTreeNode.PasswordString.ConvertToSecureString();
-                    strProtected = cryptographyProvider.Encrypt("ThisIsProtected", password);
-                }
-                else
-                {
-                    strProtected = cryptographyProvider.Encrypt("ThisIsNotProtected", Runtime.EncryptionKey);
-                }
-            }
-            else
-            {
-                strProtected = cryptographyProvider.Encrypt("ThisIsNotProtected", Runtime.EncryptionKey);
-            }
-
-            System.Data.Common.DbCommand dbQuery = databaseConnector.DbCommand("TRUNCATE TABLE tblRoot");
-            dbQuery.ExecuteNonQuery();
-
-            if (rootTreeNode != null)
-            {
-                dbQuery = databaseConnector.DbCommand(
-                    "INSERT INTO tblRoot (Name, Export, Protected, ConfVersion) VALUES(@Name, 0, @Protected, @Version)");
-                DbParameter nameParam = dbQuery.CreateParameter();
-                nameParam.ParameterName = "@Name";
-                nameParam.Value = rootTreeNode.Name;
-                DbParameter protectedParam = dbQuery.CreateParameter();
-                protectedParam.ParameterName = "@Protected";
-                protectedParam.Value = strProtected;
-                DbParameter versionParam = dbQuery.CreateParameter();
-                versionParam.ParameterName = "@Version";
-                versionParam.Value = ConnectionsFileInfo.ConnectionFileVersion;
-                dbQuery.Parameters.Add(nameParam);
-                dbQuery.Parameters.Add(protectedParam);
-                dbQuery.Parameters.Add(versionParam);
-                dbQuery.ExecuteNonQuery();
-            }
-            else
-            {
-                Runtime.MessageCollector.AddMessage(MessageClass.ErrorMsg, $"UpdateRootNodeTable: rootTreeNode was null. Could not insert!");
-            }
-        }
-
         private void UpdateConnectionsTable(RootNodeInfo rootTreeNode, IDatabaseConnector databaseConnector)
         {
             SqlDataProvider dataProvider = new(databaseConnector);
             DataTable currentDataTable = dataProvider.Load();
 
-            LegacyRijndaelCryptographyProvider cryptoProvider = new();
-            DataTableSerializer serializer = new(_saveFilter, cryptoProvider, rootTreeNode.PasswordString.ConvertToSecureString());
+            DataTableSerializer serializer = new(_saveFilter, rootTreeNode.MasterKeyProvider, new System.Security.SecureString());
             serializer.SetSourceDataTable(currentDataTable);
 
             DataTable dataTable = serializer.Serialize(rootTreeNode);

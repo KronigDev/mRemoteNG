@@ -538,10 +538,33 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
             //bool pwd = dataRow["Password"].Equals(_saveFilter.SavePassword ? _cryptographyProvider.Encrypt(connectionInfo.Password?.ConvertToUnsecureString(), _encryptionKey) : "") &&
             //          dataRow["VNCProxyPassword"].Equals(_cryptographyProvider.Encrypt(connectionInfo.VNCProxyPassword, _encryptionKey)) &&
             //          dataRow["RDGatewayPassword"].Equals(_cryptographyProvider.Encrypt(connectionInfo.RDGatewayPassword, _encryptionKey));
-            bool pwd = dataRow["Password"].Equals(_saveFilter.SavePassword ? _cryptographyProvider.Encrypt(connectionInfo.Password, _encryptionKey) : "") &&
-                      dataRow["VNCProxyPassword"].Equals(_cryptographyProvider.Encrypt(connectionInfo.VNCProxyPassword, _encryptionKey)) &&
-                      dataRow["RDGatewayPassword"].Equals(_cryptographyProvider.Encrypt(connectionInfo.RDGatewayPassword, _encryptionKey));
+            // Encryption uses a fresh nonce every time, so the stored values are compared decrypted.
+            bool pwd = StoredSecretEquals(dataRow["Password"], SecretToSave(connectionInfo.Password)) &&
+                      StoredSecretEquals(dataRow["VNCProxyPassword"], SecretToSave(connectionInfo.VNCProxyPassword)) &&
+                      StoredSecretEquals(dataRow["RDGatewayPassword"], SecretToSave(connectionInfo.RDGatewayPassword));
             return !(pwd && isFieldNotChange && isInheritanceFieldNotChange);
+        }
+
+        private string SecretToSave(string secret) => _saveFilter.SavePassword ? secret ?? "" : "";
+
+        private string EncryptSecret(string secret)
+        {
+            string value = SecretToSave(secret);
+            return value == "" ? "" : _cryptographyProvider.Encrypt(value, _encryptionKey);
+        }
+
+        private bool StoredSecretEquals(object storedCell, string expected)
+        {
+            string stored = storedCell as string ?? "";
+            if (stored == "") return expected == "";
+            try
+            {
+                return _cryptographyProvider.Decrypt(stored, _encryptionKey) == expected;
+            }
+            catch (System.Exception)
+            {
+                return false;
+            }
         }
 
         private void SerializeConnectionInfo(ConnectionInfo connectionInfo)
@@ -595,7 +618,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
             dataRow["Panel"] = connectionInfo.Panel;
             dataRow["ParentID"] = connectionInfo.Parent?.ConstantID ?? "";
             //dataRow["Password"] = _saveFilter.SavePassword ? _cryptographyProvider.Encrypt(connectionInfo.Password?.ConvertToUnsecureString(), _encryptionKey) : "";
-            dataRow["Password"] = _saveFilter.SavePassword ? _cryptographyProvider.Encrypt(connectionInfo.Password, _encryptionKey) : "";
+            dataRow["Password"] = EncryptSecret(connectionInfo.Password);
             dataRow["Port"] = connectionInfo.Port;
             dataRow["PositionID"] = _currentNodeIndex;
             dataRow["PluginData"] = PluginConnectionDataSerializer.Serialize(connectionInfo.PluginProperties);
@@ -605,7 +628,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
             dataRow["PuttySession"] = connectionInfo.PuttySession;
             dataRow["RDGatewayDomain"] = connectionInfo.RDGatewayDomain;
             dataRow["RDGatewayHostname"] = connectionInfo.RDGatewayHostname;
-            dataRow["RDGatewayPassword"] = _cryptographyProvider.Encrypt(connectionInfo.RDGatewayPassword, _encryptionKey);
+            dataRow["RDGatewayPassword"] = EncryptSecret(connectionInfo.RDGatewayPassword);
             dataRow["RDGatewayUsageMethod"] = connectionInfo.RDGatewayUsageMethod;
             dataRow["RDGatewayUseConnectionCredentials"] = connectionInfo.RDGatewayUseConnectionCredentials;
             dataRow["RDGatewayUsername"] = connectionInfo.RDGatewayUsername;
@@ -646,7 +669,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
             dataRow["VNCCompression"] = connectionInfo.VNCCompression;
             dataRow["VNCEncoding"] = connectionInfo.VNCEncoding;
             dataRow["VNCProxyIP"] = connectionInfo.VNCProxyIP;
-            dataRow["VNCProxyPassword"] = _cryptographyProvider.Encrypt(connectionInfo.VNCProxyPassword, _encryptionKey);
+            dataRow["VNCProxyPassword"] = EncryptSecret(connectionInfo.VNCProxyPassword);
             dataRow["VNCProxyPort"] = connectionInfo.VNCProxyPort;
             dataRow["VNCProxyType"] = connectionInfo.VNCProxyType;
             dataRow["VNCProxyUsername"] = connectionInfo.VNCProxyUsername;

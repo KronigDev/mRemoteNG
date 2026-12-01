@@ -75,7 +75,11 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Sql
 
             string strProtected;
 
-            if (rootTreeNode != null)
+            if (rootTreeNode?.MasterKeyProvider != null)
+            {
+                strProtected = SqlMasterKeyMetadata.ProtectedValue(rootTreeNode.MasterKeyProvider);
+            }
+            else if (rootTreeNode != null)
             {
                 if (rootTreeNode.Password)
                 {
