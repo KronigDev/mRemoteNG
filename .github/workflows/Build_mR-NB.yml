@@ -133,7 +133,12 @@ jobs:
           }
 
           Write-Host "Transforming T4 template"
-          t4 $ttFile -P platformType=${{ matrix.platform }} -r:"$interopDll"
+          # A build number that grows with every run of this workflow (always above the earlier
+          # time-based numbers, 3812 on 2026-12-01), so the updater sees each release as newer.
+          $buildNumber = 4000 + [int]'${{ github.run_number }}'
+          $channel = if ('${{ github.ref }}' -eq 'refs/heads/main') { 'Release' } else { 'Nightly Build' }
+          t4 $ttFile -p platformType=${{ matrix.platform }} -p buildNumber=$buildNumber -p "channelName=$channel" -r:"$interopDll"
+          Select-String -Path "$env:GITHUB_WORKSPACE\mRemoteNG\Properties\AssemblyInfo.cs" -Pattern 'AssemblyVersion\(' | ForEach-Object { $_.Line }
         env:
           PLATFORM: '${{ matrix.platform }}'
   

@@ -54,7 +54,7 @@ jobs:
         run: |
           dotnet tool install --global dotnet-t4
           $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
-          t4 "$env:GITHUB_WORKSPACE\mRemoteNG\Properties\AssemblyInfo.tt" -P platformType=x64 -r:"$env:GITHUB_WORKSPACE\mRemoteNG\libs\Microsoft.VisualStudio.Interop.dll"
+          t4 "$env:GITHUB_WORKSPACE\mRemoteNG\Properties\AssemblyInfo.tt" -p platformType=x64 -r:"$env:GITHUB_WORKSPACE\mRemoteNG\libs\Microsoft.VisualStudio.Interop.dll"
 
       - name: Cache NuGet Packages
         uses: actions/cache@v6

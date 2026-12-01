@@ -1,6 +1,8 @@
 <#@ template debug="false" hostspecific="true" language="C#" #>
 <#@ output extension=".cs" #>
 <#@ parameter name="platformType" type="System.String" #>
+<#@ parameter name="buildNumber" type="System.String" #>
+<#@ parameter name="channelName" type="System.String" #>
 <#@ import namespace="System" #>
 
 <#
@@ -27,10 +29,14 @@ using System.Resources;
     int major = 1;
     int minor = 78;
     int revision = 2;
-    string channel = "Nightly Build";
+    // The release workflow passes a build number that grows with every release and a channel name;
+    // local builds fall back to a number derived from the time (changes about every 17 hours).
+    string channel = string.IsNullOrEmpty(channelName) ? "Nightly Build" : channelName;
     DateTime lastReleaseDate = new DateTime(2019, 9, 2);
     TimeSpan elapsed = DateTime.UtcNow - lastReleaseDate;
-    int build = (int)(elapsed.TotalMinutes / 1000);
+    int build;
+    if (string.IsNullOrEmpty(buildNumber) || !int.TryParse(buildNumber, out build))
+        build = (int)(elapsed.TotalMinutes / 1000);
 #>
 
 //Build nr: <#= build #>

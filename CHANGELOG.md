@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - the user profile store uses at least 600 000 key derivation iterations
 - a wrong master password is reported with the number of attempts left; a file from an older version is only opened once a master password is set for it
 ### Fixed
+- fixed every release of a day carrying the same build number, so the updater never saw a newer release; releases now get a build number that grows with each release and are labelled "Release" (main) or "Nightly Build" (dev)
 - fixed the installed program not starting (mRp.Contracts missing): the MSI now packs every file of the application build instead of an outdated list, and a newer package of the same version replaces the installed one
 - fixed the MSI installer rolling back every installation (error 1603) so nothing was installed and no Start menu entry or desktop shortcut was created: the custom action configuration was missing from the package
 - the master password prompt of an import shows the file name; cancelling it imports nothing instead of failing
