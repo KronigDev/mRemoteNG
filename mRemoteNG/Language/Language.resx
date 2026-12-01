@@ -3142,4 +3142,16 @@ Nightly Channel includes Alphas, Betas &amp; Release Candidates.</value>
   <data name="MasterPasswordRequiredToOpen" xml:space="preserve">
     <value>This file was saved by an older version. It can only be opened once a master password is set for it.</value>
   </data>
+  <data name="ConnectionFileEncryptionInfo" xml:space="preserve">
+    <value>Connection files and SQL databases are always encrypted as a whole with AES-256-GCM under the master password (key derived with PBKDF2-HMAC-SHA256, 600 000 iterations). Change it with File &gt; Change master password...</value>
+  </data>
+  <data name="ProfileStoreSecurityOptions" xml:space="preserve">
+    <value>User profile store encryption (advanced)</value>
+  </data>
+  <data name="TestProfileStoreSettings" xml:space="preserve">
+    <value>Test profile store settings</value>
+  </data>
+  <data name="ProfileStoreEncryptionTestResultMessage" xml:space="preserve">
+    <value>Encrypting {0} entries for the user profile store using {1}/{2} and {3} iterations took {4} seconds.</value>
+  </data>
 </root>

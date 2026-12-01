@@ -38,6 +38,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
         }
 
         private readonly Button _btnForgetRememberedKeys = new();
+        private readonly Label _lblConnectionFileEncryption = new();
 
         /// <summary>
         /// The connections file is always fully encrypted under the master password now, so the
@@ -64,6 +65,18 @@ namespace mRemoteNG.UI.Forms.OptionsPages
                     Language.TabSecurity, MessageBoxButtons.OK, MessageBoxIcon.Information);
             };
             pnlOptions.Controls.Add(_btnForgetRememberedKeys);
+
+            // What protects the connections, at the top of the page (added last: docked first).
+            _lblConnectionFileEncryption.Name = "lblConnectionFileEncryption";
+            _lblConnectionFileEncryption.Dock = DockStyle.Top;
+            _lblConnectionFileEncryption.AutoSize = false;
+            _lblConnectionFileEncryption.Height = 48;
+            _lblConnectionFileEncryption.Padding = new Padding(4, 4, 4, 8);
+            _lblConnectionFileEncryption.Text = Language.ConnectionFileEncryptionInfo;
+            pnlOptions.Controls.Add(_lblConnectionFileEncryption);
+
+            pnlOptions.AutoSize = true;
+            pnlOptions.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         }
 
         [Browsable(false)]
@@ -78,11 +91,13 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             base.ApplyLanguage();
             chkEncryptCompleteFile.Text = Language.EncryptCompleteConnectionFile;
             _btnForgetRememberedKeys.Text = Language.ForgetRememberedMasterPasswords;
+            _lblConnectionFileEncryption.Text = Language.ConnectionFileEncryptionInfo;
             labelBlockCipher.Text = Language.EncryptionBlockCipherMode;
             labelEncryptionEngine.Text = Language.EncryptionEngine;
             labelKdfIterations.Text = Language.EncryptionKeyDerivationIterations;
-            groupAdvancedSecurityOptions.Text = Language.AdvancedSecurityOptions;
-            btnTestSettings.Text = Language.TestSettings;
+            // These options only apply to the user profile store; connection files use fixed settings.
+            groupAdvancedSecurityOptions.Text = Language.ProfileStoreSecurityOptions;
+            btnTestSettings.Text = Language.TestProfileStoreSettings;
             groupPasswordGenerator.Text = Language.SecureKeyGenerator;
             btnPasswdGenerator.Text = Language.CopyToClipboard;
             lblPasswdGenDescription.Text = Language.PasswdGenDescriptionMachine;
@@ -195,7 +210,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             timer.Stop();
 
             MessageBox.Show(this,
-                string.Format(Language.EncryptionTestResultMessage,
+                string.Format(Language.ProfileStoreEncryptionTestResultMessage,
                 nodeCount, engine, mode, numberBoxKdfIterations.Value, timer.Elapsed.TotalSeconds),
                 Language.EncryptionTest,
                 MessageBoxButtons.OK,

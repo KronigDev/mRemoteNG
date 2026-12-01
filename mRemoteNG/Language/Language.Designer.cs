@@ -8672,5 +8672,41 @@ namespace mRemoteNG.Resources.Language {
                 return ResourceManager.GetString("MasterPasswordRequiredToOpen", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection files and SQL databases are always encrypted as a whole with AES-256-GCM under the master password (key derived with PBKDF2-HMAC-SHA256, 600 000 iterations). Change it with File &gt; Change ma.
+        /// </summary>
+        internal static string ConnectionFileEncryptionInfo {
+            get {
+                return ResourceManager.GetString("ConnectionFileEncryptionInfo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to User profile store encryption (advanced).
+        /// </summary>
+        internal static string ProfileStoreSecurityOptions {
+            get {
+                return ResourceManager.GetString("ProfileStoreSecurityOptions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test profile store settings.
+        /// </summary>
+        internal static string TestProfileStoreSettings {
+            get {
+                return ResourceManager.GetString("TestProfileStoreSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Encrypting {0} entries for the user profile store using {1}/{2} and {3} iterations took {4} seconds..
+        /// </summary>
+        internal static string ProfileStoreEncryptionTestResultMessage {
+            get {
+                return ResourceManager.GetString("ProfileStoreEncryptionTestResultMessage", resourceCulture);
+            }
+        }
     }
 }

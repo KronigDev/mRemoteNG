@@ -18,7 +18,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - external tools can get the password in the environment variable MRNG_PASSWORD instead of %PASSWORD% on the command line; the editor warns when %PASSWORD% is used
 - temporary PuTTY private keys from password managers are kept in a folder only the current user can open, and leftovers are removed at start
 - the user profile store uses at least 600 000 key derivation iterations
+- a wrong master password is reported with the number of attempts left; a file from an older version is only opened once a master password is set for it
 ### Fixed
+- fixed the MSI installer rolling back every installation (error 1603) so nothing was installed and no Start menu entry or desktop shortcut was created: the custom action configuration was missing from the package
+- the master password prompt of an import shows the file name; cancelling it imports nothing instead of failing
+- exporting PuTTY sessions is refused with an explanation, and export errors are shown instead of only logged
+- Options > Security explains how connection files are encrypted; the advanced options and their test are labelled as user profile store settings
 - fixed the Connection Frame Color not being shown; the frame is now painted in the window's non-client area
 - fixed VNC connections failing with VncSharpCore 1.2.1 because its cursor resource is missing; the default cursor is used instead and the connection completes
 - fixed app hanging on exit when PuTTY never read the password pipe; the pipe now times out and its name is no longer guessable
