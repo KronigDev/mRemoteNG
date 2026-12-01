@@ -38,6 +38,9 @@ namespace mRemoteNG.Connection
 
                     object valueFromSource = propertyFromSource.GetValue(sourceInstance, null);
 
+                    if (sourceInstance is System.Configuration.ApplicationSettingsBase && IsSecret(property.Name))
+                        valueFromSource = Security.OptionPasswords.UnprotectOrPlain(valueFromSource as string);
+
                     if (property.PropertyType == typeof(RDPDiskDrives))
                     {
                         property.SetValue(Instance, RdpDiskDrivesSetting.Parse(valueFromSource?.ToString()), null);
@@ -58,6 +61,13 @@ namespace mRemoteNG.Connection
                 }
             }
         }
+
+        private static readonly string[] SecretProperties =
+        {
+            nameof(Password), nameof(VNCProxyPassword), nameof(RDGatewayPassword), nameof(RDGatewayAccessToken)
+        };
+
+        private static bool IsSecret(string propertyName) => Array.IndexOf(SecretProperties, propertyName) >= 0;
 
         // A property that cannot be set, such as PluginProperties, has no default to load or save.
         private System.Collections.Generic.IEnumerable<System.Reflection.PropertyInfo> GetPropertiesWithADefault()
@@ -84,6 +94,10 @@ namespace mRemoteNG.Connection
 
                     // ensure value is of correct type
                     object value = Convert.ChangeType(property.GetValue(Instance, null), propertyFromDestination.PropertyType);
+
+                    // Kept in user.config: never in clear.
+                    if (destinationInstance is System.Configuration.ApplicationSettingsBase && IsSecret(property.Name))
+                        value = Security.OptionPasswords.Protect(value as string);
 
                     propertyFromDestination.SetValue(destinationInstance, value, null);
                 }

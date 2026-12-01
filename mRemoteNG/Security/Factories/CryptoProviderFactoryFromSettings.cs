@@ -11,11 +11,14 @@ namespace mRemoteNG.Security.Factories
     /// </summary>
     public class CryptoProviderFactoryFromSettings : ICryptoProviderFactory
     {
+        /// <summary>Fewer key derivation rounds than this are not used, whatever an older version saved.</summary>
+        public const int MinimumIterations = 600_000;
+
         public ICryptographyProvider Build()
         {
             ICryptographyProvider provider =
                 new CryptoProviderFactory(Properties.OptionsSecurityPage.Default.EncryptionEngine, Properties.OptionsSecurityPage.Default.EncryptionBlockCipherMode).Build();
-            provider.KeyDerivationIterations = Properties.OptionsSecurityPage.Default.EncryptionKeyDerivationIterations;
+            provider.KeyDerivationIterations = System.Math.Max(MinimumIterations, Properties.OptionsSecurityPage.Default.EncryptionKeyDerivationIterations);
             return provider;
         }
     }

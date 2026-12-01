@@ -10,14 +10,13 @@ using mRemoteNG.Security.SymmetricEncryption;
 namespace mRemoteNG.Security
 {
     /// <summary>
-    /// The passwords kept in the options: the SQL server's, the update proxy's and the default
-    /// credentials'. They used to be encrypted with <see cref="LegacyRijndaelCryptographyProvider"/>
-    /// under <see cref="Runtime.EncryptionKey"/>, which is always the public default key, so
-    /// anyone who could read user.config could decrypt them. Installed builds now protect them
-    /// with DPAPI for the current Windows user, which suits user.config, kept per user and per
-    /// machine anyway. The old form is still read: values saved by an earlier version, and the
-    /// ones an administrator puts in the registry. Portable builds keep the old form, since
-    /// their settings travel with the executable to other machines and users.
+    /// The passwords kept in the options: the SQL server's, the update proxy's, the default
+    /// credentials' and the default connection's. They used to be encrypted with
+    /// <see cref="LegacyRijndaelCryptographyProvider"/> under the public default key (or not at all),
+    /// so anyone who could read user.config could read them. They are now always protected with
+    /// DPAPI for the current Windows user – portable builds too: on another PC such a value reads as
+    /// no password and has to be entered again, which is safer than a key everyone knows. The old
+    /// form is only read, to move values saved by an earlier version.
     /// </summary>
     [SupportedOSPlatform("windows")]
     public static class OptionPasswords
@@ -29,10 +28,10 @@ namespace mRemoteNG.Security
 
         public static string Protect(string plainText) => Protect(plainText, Runtime.IsPortableEdition);
 
+        /// <param name="portable">Ignored: portable builds are protected the same way.</param>
         internal static string Protect(string plainText, bool portable)
         {
             if (string.IsNullOrEmpty(plainText)) return "";
-            if (portable) return OldForm(plainText);
 
             try
             {
@@ -42,13 +41,62 @@ namespace mRemoteNG.Security
             catch (CryptographicException)
             {
                 // DPAPI is not available in every logon session (a key-based SSH session, for one).
-                // Saving the options must not fail on that: the old form, as before.
-                return OldForm(plainText);
+                // Rather than keep the password in a form anyone can read, it is not kept.
+                Runtime.MessageCollector?.AddMessage(MessageClass.WarningMsg,
+                    "A password could not be protected for this Windows user and was not saved. Enter it again in a normal logon session.");
+                return "";
             }
         }
 
-        private static string OldForm(string plainText) =>
-            new LegacyRijndaelCryptographyProvider().Encrypt(plainText, Runtime.EncryptionKey);
+        /// <summary>A value that may be stored in clear by an earlier version, protected; protected or empty values as they are.</summary>
+        public static string ReprotectPlain(string stored)
+        {
+            if (string.IsNullOrEmpty(stored) || IsProtected(stored)) return stored;
+            string moved = Protect(stored, portable: false);
+            return IsProtected(moved) ? moved : stored;
+        }
+
+        /// <summary>The clear text of a value that is protected, or kept in clear by an earlier version.</summary>
+        public static string UnprotectOrPlain(string stored)
+        {
+            if (string.IsNullOrEmpty(stored)) return "";
+            return IsProtected(stored) ? Unprotect(stored) : stored;
+        }
+
+        private const string PolicyPrefix = "dpapi-machine:";
+        private static readonly byte[] PolicyEntropy = Encoding.UTF8.GetBytes("mRemoteNG policy password");
+
+        /// <summary>
+        /// A password an administrator set in the registry: <c>dpapi-machine:</c> + Base64 of DPAPI
+        /// (LocalMachine, entropy "mRemoteNG policy password"), or the old form, which is read with a
+        /// warning because anyone can decrypt it.
+        /// </summary>
+        /// <exception cref="EncryptionException">The value is in neither form.</exception>
+        public static string UnprotectPolicyValue(string stored)
+        {
+            if (string.IsNullOrEmpty(stored)) return "";
+            if (stored.StartsWith(PolicyPrefix, StringComparison.Ordinal))
+            {
+                try
+                {
+                    byte[] protectedBytes = Convert.FromBase64String(stored.Substring(PolicyPrefix.Length));
+                    return Encoding.UTF8.GetString(ProtectedData.Unprotect(protectedBytes, PolicyEntropy, DataProtectionScope.LocalMachine));
+                }
+                catch (Exception ex) when (ex is CryptographicException or FormatException)
+                {
+                    throw new EncryptionException("The password set by policy could not be decrypted on this machine.");
+                }
+            }
+
+            string clear = new LegacyRijndaelCryptographyProvider().Decrypt(stored, Runtime.EncryptionKey);
+            Runtime.MessageCollector?.AddMessage(MessageClass.WarningMsg,
+                "A password set by policy in the registry uses the old form that anyone can decrypt. Store it as dpapi-machine:<value> instead (see the documentation).", true);
+            return clear;
+        }
+
+        /// <summary>A policy password as it is kept in the options: protected for the current user.</summary>
+        public static string ProtectPolicyValueForSettings(string registryValue) =>
+            Protect(UnprotectPolicyValue(registryValue), portable: false);
 
         /// <summary>
         /// The password in clear. A value protected for another user or on another machine reads
@@ -81,8 +129,6 @@ namespace mRemoteNG.Security
         /// </summary>
         public static void ProtectStoredPasswords(MessageCollector messageCollector)
         {
-            if (Runtime.IsPortableEdition) return;
-
             try
             {
                 string sql = Reprotect(Properties.OptionsDBsPage.Default.SQLPass);
@@ -93,6 +139,13 @@ namespace mRemoteNG.Security
 
                 string credentials = Reprotect(Properties.OptionsCredentialsPage.Default.DefaultPassword);
                 SaveIfChanged(Properties.OptionsCredentialsPage.Default, nameof(Properties.OptionsCredentialsPage.DefaultPassword), credentials);
+
+                // Default connection passwords were kept in clear.
+                foreach (string name in new[] { nameof(Properties.Settings.ConDefaultPassword), nameof(Properties.Settings.ConDefaultVNCProxyPassword),
+                                                nameof(Properties.Settings.ConDefaultRDGatewayPassword), nameof(Properties.Settings.ConDefaultRDGatewayAccessToken) })
+                {
+                    SaveIfChanged(Properties.Settings.Default, name, ReprotectPlain((string)Properties.Settings.Default[name]));
+                }
             }
             catch (Exception ex)
             {

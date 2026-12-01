@@ -142,12 +142,8 @@ namespace mRemoteNG.Config.Settings.Registry
             {
                 try
                 {
-                    LegacyRijndaelCryptographyProvider cryptographyProvider = new();
-                    string decryptedPassword;
-                    string defaultPassword = DefaultPassword.Value;
-
-                    decryptedPassword = cryptographyProvider.Decrypt(defaultPassword, Runtime.EncryptionKey);
-                    Properties.OptionsCredentialsPage.Default.DefaultPassword = defaultPassword;
+                    Properties.OptionsCredentialsPage.Default.DefaultPassword =
+                        Security.OptionPasswords.ProtectPolicyValueForSettings(DefaultPassword.Value);
                 }
                 catch
                 {

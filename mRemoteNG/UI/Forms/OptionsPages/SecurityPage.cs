@@ -32,8 +32,38 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             if (LicenseManager.UsageMode == LicenseUsageMode.Designtime) return;
             PopulateEncryptionEngineDropDown();
             PopulateBlockCipherDropDown();
+            AdaptToMasterPassword();
             ApplyTheme();
             PageIcon = Resources.ImageConverter.GetImageAsIcon(Properties.Resources.Lock_16x);
+        }
+
+        private readonly Button _btnForgetRememberedKeys = new();
+
+        /// <summary>
+        /// The connections file is always fully encrypted under the master password now, so the
+        /// "encrypt complete file" and DPAPI options are gone; instead this PC's remembered master
+        /// passwords can be forgotten. The engine/mode/iteration options still apply to the user
+        /// profile store, with at least 600 000 iterations.
+        /// </summary>
+        private void AdaptToMasterPassword()
+        {
+            chkEncryptCompleteFile.Visible = false;
+            chkUseDpapiProtection.Visible = false;
+            numberBoxKdfIterations.Maximum = 10_000_000;
+            numberBoxKdfIterations.Minimum = CryptoProviderFactoryFromSettings.MinimumIterations;
+            numberBoxKdfIterations.Increment = 100_000;
+
+            _btnForgetRememberedKeys.Name = "btnForgetRememberedKeys";
+            _btnForgetRememberedKeys.AutoSize = true;
+            _btnForgetRememberedKeys.Dock = DockStyle.Top;
+            _btnForgetRememberedKeys.Text = Language.ForgetRememberedMasterPasswords;
+            _btnForgetRememberedKeys.Click += (_, _) =>
+            {
+                int count = Security.MasterKeys.RememberedMasterKeyStore.Default.ForgetAll();
+                MessageBox.Show(this, string.Format(Language.RememberedMasterPasswordsForgotten, count),
+                    Language.TabSecurity, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            };
+            pnlOptions.Controls.Add(_btnForgetRememberedKeys);
         }
 
         [Browsable(false)]
@@ -47,6 +77,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
         {
             base.ApplyLanguage();
             chkEncryptCompleteFile.Text = Language.EncryptCompleteConnectionFile;
+            _btnForgetRememberedKeys.Text = Language.ForgetRememberedMasterPasswords;
             labelBlockCipher.Text = Language.EncryptionBlockCipherMode;
             labelEncryptionEngine.Text = Language.EncryptionEngine;
             labelKdfIterations.Text = Language.EncryptionKeyDerivationIterations;
@@ -60,42 +91,27 @@ namespace mRemoteNG.UI.Forms.OptionsPages
 
         public override void LoadSettings()
         {
-            chkEncryptCompleteFile.Checked = Properties.OptionsSecurityPage.Default.EncryptCompleteConnectionsFile;
-            chkUseDpapiProtection.Checked = Properties.OptionsSecurityPage.Default.UseDpapiProtection;
             comboBoxEncryptionEngine.Text = Enum.GetName(typeof(BlockCipherEngines), Properties.OptionsSecurityPage.Default.EncryptionEngine);
             comboBoxBlockCipher.Text =
                 Enum.GetName(typeof(BlockCipherModes), Properties.OptionsSecurityPage.Default.EncryptionBlockCipherMode);
-            numberBoxKdfIterations.Value = Properties.OptionsSecurityPage.Default.EncryptionKeyDerivationIterations;
+            numberBoxKdfIterations.Value = Math.Min(numberBoxKdfIterations.Maximum,
+                Math.Max(numberBoxKdfIterations.Minimum, Properties.OptionsSecurityPage.Default.EncryptionKeyDerivationIterations));
             UpdateCipherControlsEnabledState();
         }
 
         public override void SaveSettings()
         {
-            Properties.OptionsSecurityPage.Default.EncryptCompleteConnectionsFile = chkEncryptCompleteFile.Checked;
-            Properties.OptionsSecurityPage.Default.UseDpapiProtection = chkUseDpapiProtection.Checked;
             Properties.OptionsSecurityPage.Default.EncryptionEngine = (BlockCipherEngines)comboBoxEncryptionEngine.SelectedItem;
             Properties.OptionsSecurityPage.Default.EncryptionBlockCipherMode = (BlockCipherModes)comboBoxBlockCipher.SelectedItem;
             Properties.OptionsSecurityPage.Default.EncryptionKeyDerivationIterations = (int)numberBoxKdfIterations.Value;
         }
 
-        /// <summary>
-        /// The AES/Twofish/Serpent engine, cipher mode and KDF iteration controls configure a
-        /// password-derived key, which DPAPI protection doesn't use — disable them while DPAPI
-        /// protection is checked so the UI doesn't suggest they still apply.
-        /// </summary>
         private void ChkUseDpapiProtection_CheckedChanged(object sender, EventArgs e)
         {
-            UpdateCipherControlsEnabledState();
         }
 
         private void UpdateCipherControlsEnabledState()
         {
-            if (pageRegSettingsInstance?.EncryptionEngine.IsSet != true)
-                comboBoxEncryptionEngine.Enabled = !chkUseDpapiProtection.Checked;
-            if (pageRegSettingsInstance?.EncryptionBlockCipherMode.IsSet != true)
-                comboBoxBlockCipher.Enabled = !chkUseDpapiProtection.Checked;
-            if (pageRegSettingsInstance?.EncryptionKeyDerivationIterations.IsSet != true)
-                numberBoxKdfIterations.Enabled = !chkUseDpapiProtection.Checked;
         }
 
         public override void LoadRegistrySettings()
@@ -170,7 +186,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             cryptographyProvider.KeyDerivationIterations = (int)numberBoxKdfIterations.Value;
 
             XmlConnectionSerializerFactory serializerFactory = new();
-            Config.Serializers.ISerializer<Connection.ConnectionInfo, string> serializer = serializerFactory.Build(cryptographyProvider, connectionTree, useFullEncryption: chkEncryptCompleteFile.Checked);
+            Config.Serializers.ISerializer<Connection.ConnectionInfo, string> serializer = serializerFactory.Build(cryptographyProvider, connectionTree, useFullEncryption: true);
             int nodeCount = connectionTree.GetRecursiveChildList().Count;
 
             Stopwatch timer = Stopwatch.StartNew();

@@ -3109,4 +3109,10 @@ Nightly Channel includes Alphas, Betas &amp; Release Candidates.</value>
   <data name="MasterPasswordChanged" xml:space="preserve">
     <value>The master password was changed.</value>
   </data>
+  <data name="ForgetRememberedMasterPasswords" xml:space="preserve">
+    <value>Forget remembered master passwords on this PC</value>
+  </data>
+  <data name="RememberedMasterPasswordsForgotten" xml:space="preserve">
+    <value>{0} remembered master password(s) were removed from this PC.</value>
+  </data>
 </root>

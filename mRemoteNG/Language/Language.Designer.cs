@@ -8573,5 +8573,23 @@ namespace mRemoteNG.Resources.Language {
                 return ResourceManager.GetString("MasterPasswordChanged", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget remembered master passwords on this PC.
+        /// </summary>
+        internal static string ForgetRememberedMasterPasswords {
+            get {
+                return ResourceManager.GetString("ForgetRememberedMasterPasswords", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} remembered master password(s) were removed from this PC..
+        /// </summary>
+        internal static string RememberedMasterPasswordsForgotten {
+            get {
+                return ResourceManager.GetString("RememberedMasterPasswordsForgotten", resourceCulture);
+            }
+        }
     }
 }

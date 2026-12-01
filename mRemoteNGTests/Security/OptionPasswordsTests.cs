@@ -44,12 +44,56 @@ namespace mRemoteNGTests.Security
         }
 
         [Test]
-        public void APortableBuildKeepsTheOldForm()
+        public void APortableBuildAlsoUsesDpapi()
         {
             string stored = OptionPasswords.Protect(Password, portable: true);
 
-            Assert.That(OptionPasswords.IsProtected(stored), Is.False);
-            Assert.That(new LegacyRijndaelCryptographyProvider().Decrypt(stored, Runtime.EncryptionKey), Is.EqualTo(Password));
+            Assert.That(OptionPasswords.IsProtected(stored), Is.True);
+            Assert.That(OptionPasswords.Unprotect(stored), Is.EqualTo(Password));
+            Assert.That(() => new LegacyRijndaelCryptographyProvider().Decrypt(stored, Runtime.EncryptionKey), Throws.Exception);
+        }
+
+        [Test]
+        public void APlainValueIsProtectedByReprotectPlain()
+        {
+            string moved = OptionPasswords.ReprotectPlain(Password);
+
+            Assert.That(OptionPasswords.IsProtected(moved), Is.True);
+            Assert.That(OptionPasswords.Unprotect(moved), Is.EqualTo(Password));
+            Assert.That(OptionPasswords.ReprotectPlain(moved), Is.EqualTo(moved));
+            Assert.That(OptionPasswords.ReprotectPlain(""), Is.Empty);
+        }
+
+        [Test]
+        public void APolicyValueProtectedForTheMachineIsRead()
+        {
+            byte[] protectedBytes = System.Security.Cryptography.ProtectedData.Protect(
+                System.Text.Encoding.UTF8.GetBytes(Password),
+                System.Text.Encoding.UTF8.GetBytes("mRemoteNG policy password"),
+                System.Security.Cryptography.DataProtectionScope.LocalMachine);
+            string policyValue = "dpapi-machine:" + Convert.ToBase64String(protectedBytes);
+
+            Assert.That(OptionPasswords.UnprotectPolicyValue(policyValue), Is.EqualTo(Password));
+        }
+
+        [Test]
+        public void AnOldFormPolicyValueIsStillRead()
+        {
+            string old = new LegacyRijndaelCryptographyProvider().Encrypt(Password, Runtime.EncryptionKey);
+
+            Assert.That(OptionPasswords.UnprotectPolicyValue(old), Is.EqualTo(Password));
+        }
+
+        [Test]
+        public void APolicyValueIsKeptInTheSettingsOnlyProtected()
+        {
+            string old = new LegacyRijndaelCryptographyProvider().Encrypt(Password, Runtime.EncryptionKey);
+
+            string forSettings = OptionPasswords.ProtectPolicyValueForSettings(old);
+
+            Assert.That(OptionPasswords.IsProtected(forSettings), Is.True);
+            Assert.That(forSettings, Does.Not.Contain(Password));
+            Assert.That(OptionPasswords.Unprotect(forSettings), Is.EqualTo(Password));
         }
 
         [Test]

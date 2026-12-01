@@ -144,6 +144,17 @@ Specifies the default password.
 .. warning::
   Plain-text passwords are not supported.
 
+  Store the password protected with DPAPI for the machine, so that only this computer can read it:
+  ``dpapi-machine:`` followed by the output of this PowerShell command, run on the target machine
+  (``<password>`` is the password)::
+
+     Add-Type -AssemblyName System.Security
+     [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect(
+         [Text.Encoding]::UTF8.GetBytes('<password>'),
+         [Text.Encoding]::UTF8.GetBytes('mRemoteNG policy password'), 'LocalMachine'))
+
+  The old encrypted form is still read, but logged as a warning: anyone can decrypt it.
+
 
 .. note::
   Only takes effect if *UseCredentials* is set to ``custom`` or *DefaultPasswordEnabled* is set to ``false``.

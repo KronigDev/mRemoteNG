@@ -220,16 +220,13 @@ namespace mRemoteNG.Config.Settings.Registry
                 {
                     try
                     {
-                        LegacyRijndaelCryptographyProvider cryptographyProvider = new();
-                        string decryptedPassword;
-                        string proxyAuthPass = ProxyAuthPass.Value;
-                        decryptedPassword = cryptographyProvider.Decrypt(proxyAuthPass, Runtime.EncryptionKey);
-
-                        Properties.OptionsUpdatesPage.Default.UpdateProxyAuthPass = decryptedPassword;
+                        // Kept in the options protected for this user, never in clear.
+                        Properties.OptionsUpdatesPage.Default.UpdateProxyAuthPass =
+                            Security.OptionPasswords.ProtectPolicyValueForSettings(ProxyAuthPass.Value);
                     }
                     catch
                     {
-                        // The password in the registry is not encrypted.
+                        // The password in the registry is in neither supported form.
                     }
                 }
             }
