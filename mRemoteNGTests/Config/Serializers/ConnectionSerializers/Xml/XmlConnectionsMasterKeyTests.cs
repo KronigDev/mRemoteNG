@@ -38,7 +38,10 @@ public class XmlConnectionsMasterKeyTests
         {
             MasterKeyProvider = new MasterKeyCryptographyProvider(_key, _envelope)
         };
-        _root.AddChild(new ConnectionInfo { Name = "con1", Hostname = "srv01", Password = "s3cret!" });
+        var connection = new ConnectionInfo { Name = "con1", Hostname = "srv01", Password = "s3cret!" };
+        // Other tests change the global default inheritance; this connection keeps its own password.
+        connection.Inheritance.TurnOffInheritanceCompletely();
+        _root.AddChild(connection);
         _model.AddRootNode(_root);
         _directory = Path.Combine(Path.GetTempPath(), "mrng-mk-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_directory);
