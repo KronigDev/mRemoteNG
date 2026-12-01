@@ -77,6 +77,16 @@ namespace mRemoteNGTests.Security
         }
 
         [Test]
+        public void APolicyValueMadeHereIsMachineProtected()
+        {
+            string policyValue = OptionPasswords.ProtectPolicyValue(Password);
+
+            Assert.That(policyValue, Does.StartWith("dpapi-machine:"));
+            Assert.That(policyValue, Does.Not.Contain(Password));
+            Assert.That(OptionPasswords.UnprotectPolicyValue(policyValue), Is.EqualTo(Password));
+        }
+
+        [Test]
         public void AnOldFormPolicyValueIsStillRead()
         {
             string old = new LegacyRijndaelCryptographyProvider().Encrypt(Password, Runtime.EncryptionKey);

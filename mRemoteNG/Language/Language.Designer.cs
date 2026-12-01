@@ -8618,5 +8618,14 @@ namespace mRemoteNG.Resources.Language {
                 return ResourceManager.GetString("CsvExportPasswordWarning", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Make a password value for the registry settings of this computer (dpapi-machine:, readable only on this computer)..
+        /// </summary>
+        internal static string PasswdGenDescriptionMachine {
+            get {
+                return ResourceManager.GetString("PasswdGenDescriptionMachine", resourceCulture);
+            }
+        }
     }
 }

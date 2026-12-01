@@ -85,7 +85,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             btnTestSettings.Text = Language.TestSettings;
             groupPasswordGenerator.Text = Language.SecureKeyGenerator;
             btnPasswdGenerator.Text = Language.CopyToClipboard;
-            lblPasswdGenDescription.Text = Language.PasswdGenDescription;
+            lblPasswdGenDescription.Text = Language.PasswdGenDescriptionMachine;
             lblRegistrySettingsUsedInfo.Text = Language.OptionsCompanyPolicyMessage;
         }
 
@@ -213,12 +213,10 @@ namespace mRemoteNG.UI.Forms.OptionsPages
         {
             if (string.IsNullOrEmpty(txtPasswdGenerator.Text)) return;
 
-            var cryptographyProvider = new LegacyRijndaelCryptographyProvider();
-
             try
             {
-                // Encrypt and set the clipboard content
-                string encryptedText = cryptographyProvider.Encrypt(txtPasswdGenerator.Text, Runtime.EncryptionKey);
+                // The value for a registry policy on this computer; the old form anyone could decrypt is no longer made.
+                string encryptedText = OptionPasswords.ProtectPolicyValue(txtPasswdGenerator.Text);
                 System.Windows.Clipboard.SetText(encryptedText);
             }
             catch (System.Runtime.InteropServices.COMException)

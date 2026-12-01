@@ -94,6 +94,14 @@ namespace mRemoteNG.Security
             return clear;
         }
 
+        /// <summary>A password in the form a registry policy value should have on this computer.</summary>
+        public static string ProtectPolicyValue(string plainText)
+        {
+            if (string.IsNullOrEmpty(plainText)) return "";
+            byte[] protectedBytes = ProtectedData.Protect(Encoding.UTF8.GetBytes(plainText), PolicyEntropy, DataProtectionScope.LocalMachine);
+            return PolicyPrefix + Convert.ToBase64String(protectedBytes);
+        }
+
         /// <summary>A policy password as it is kept in the options: protected for the current user.</summary>
         public static string ProtectPolicyValueForSettings(string registryValue) =>
             Protect(UnprotectPolicyValue(registryValue), portable: false);
