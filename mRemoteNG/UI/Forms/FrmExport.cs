@@ -129,6 +129,32 @@ namespace mRemoteNG.UI.Forms
 
         #endregion
 
+        private bool _checkingPlaintextPasswords;
+
+        /// <summary>Asks before passwords go into a CSV file in clear; true to go ahead. Replaceable for tests.</summary>
+        public Func<bool> ConfirmPlaintextPasswords { get; set; }
+
+        private bool AskBeforePlaintextPasswords() =>
+            MessageBox.Show(this, Language.CsvExportPasswordWarning, Text, MessageBoxButtons.YesNo,
+                            MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+
+        private void CheckPlaintextPasswords()
+        {
+            if (_checkingPlaintextPasswords || !chkPassword.Checked || SaveFormat != SaveFormat.mRCSV)
+                return;
+
+            _checkingPlaintextPasswords = true;
+            try
+            {
+                if (!(ConfirmPlaintextPasswords ?? AskBeforePlaintextPasswords)())
+                    chkPassword.Checked = false;
+            }
+            finally
+            {
+                _checkingPlaintextPasswords = false;
+            }
+        }
+
         #region Constructors
 
         public FrmExport()
@@ -141,7 +167,10 @@ namespace mRemoteNG.UI.Forms
             btnOK.Enabled = false;
             SaveFilter exportFilter = new SaveFilter().RestrictForExport();
             chkPassword.Enabled = exportFilter.SavePassword;
-            chkPassword.Checked = exportFilter.SavePassword;
+            // Off by default: a CSV export would hold them in clear.
+            chkPassword.Checked = false;
+            chkPassword.CheckedChanged += (_, _) => CheckPlaintextPasswords();
+            cboFileFormat.SelectedIndexChanged += (_, _) => CheckPlaintextPasswords();
             chkUsername.Enabled = exportFilter.SaveUsername;
             chkUsername.Checked = exportFilter.SaveUsername;
         }

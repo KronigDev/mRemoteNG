@@ -3121,4 +3121,7 @@ Nightly Channel includes Alphas, Betas &amp; Release Candidates.</value>
   <data name="PasswordOnCommandLineWarning" xml:space="preserve">
     <value>%PASSWORD% puts the password on the command line, where other programs and logs can see it. Use 'Pass password in variable MRNG_PASSWORD' if the tool can read it from there.</value>
   </data>
+  <data name="CsvExportPasswordWarning" xml:space="preserve">
+    <value>CSV files store passwords as plain text. Anyone who gets the file can read them. Continue?</value>
+  </data>
 </root>

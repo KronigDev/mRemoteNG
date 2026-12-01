@@ -8609,5 +8609,14 @@ namespace mRemoteNG.Resources.Language {
                 return ResourceManager.GetString("PasswordOnCommandLineWarning", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to CSV files store passwords as plain text. Anyone who gets the file can read them. Continue?.
+        /// </summary>
+        internal static string CsvExportPasswordWarning {
+            get {
+                return ResourceManager.GetString("CsvExportPasswordWarning", resourceCulture);
+            }
+        }
     }
 }
