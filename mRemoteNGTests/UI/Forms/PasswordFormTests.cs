@@ -278,5 +278,46 @@ namespace mRemoteNGTests.UI.Forms
 
             Assert.That(capturedOwner, Is.SameAs(ownerForm));
         }
+
+        [Test]
+        public void MasterModeRejectsWeakPassword()
+        {
+            using FrmPassword form = new("confCons.xml", newPasswordMode: true, masterPassword: true);
+            form.Show();
+            form.FindControl<TextBox>("txtPassword").Text = "password1234";
+            form.FindControl<TextBox>("txtVerify").Text = "password1234";
+
+            form.FindControl<Button>("btnOK").PerformClick();
+
+            Assert.That(form.DialogResult, Is.EqualTo(DialogResult.None));
+            Assert.That(form.FindControl<Label>("lblStatus").Visible, Is.True);
+        }
+
+        [Test]
+        public void MasterModeAcceptsStrongPassword()
+        {
+            using FrmPassword form = new("confCons.xml", newPasswordMode: true, masterPassword: true);
+            form.Show();
+            form.FindControl<TextBox>("txtPassword").Text = "Tr0ub4dour&3-Kiwi-Lantern";
+            form.FindControl<TextBox>("txtVerify").Text = "Tr0ub4dour&3-Kiwi-Lantern";
+
+            form.FindControl<Button>("btnOK").PerformClick();
+
+            Assert.That(form.DialogResult, Is.EqualTo(DialogResult.OK));
+        }
+
+        [Test]
+        public void RememberCheckboxOnlyInMasterMode()
+        {
+            using FrmPassword master = new("confCons.xml", newPasswordMode: false, masterPassword: true);
+            master.Show();
+            CheckBox remember = master.FindControl<CheckBox>("chkRemember");
+            Assert.That(remember.Visible, Is.True);
+            Assert.That(remember.Checked, Is.False);
+            remember.Checked = true;
+            Assert.That(master.RememberOnThisPc, Is.True);
+
+            Assert.That(_passwordForm.FindControl<CheckBox>("chkRemember").Visible, Is.False);
+        }
     }
 }

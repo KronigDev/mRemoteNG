@@ -8501,5 +8501,32 @@ namespace mRemoteNG.Resources.Language {
                 return ResourceManager.GetString("LogOffFailed", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remember on this PC.
+        /// </summary>
+        internal static string MasterPasswordRememberOnThisPc {
+            get {
+                return ResourceManager.GetString("MasterPasswordRememberOnThisPc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The master password must be at least 12 characters long..
+        /// </summary>
+        internal static string MasterPasswordTooShort {
+            get {
+                return ResourceManager.GetString("MasterPasswordTooShort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This master password is too easy to guess. Use a longer passphrase..
+        /// </summary>
+        internal static string MasterPasswordTooWeak {
+            get {
+                return ResourceManager.GetString("MasterPasswordTooWeak", resourceCulture);
+            }
+        }
     }
 }

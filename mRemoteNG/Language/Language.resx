@@ -3085,4 +3085,13 @@ Nightly Channel includes Alphas, Betas &amp; Release Candidates.</value>
   <data name="LogOffFailed" xml:space="preserve">
     <value>Could not log off {0}</value>
   </data>
+  <data name="MasterPasswordRememberOnThisPc" xml:space="preserve">
+    <value>Remember on this PC</value>
+  </data>
+  <data name="MasterPasswordTooShort" xml:space="preserve">
+    <value>The master password must be at least 12 characters long.</value>
+  </data>
+  <data name="MasterPasswordTooWeak" xml:space="preserve">
+    <value>This master password is too easy to guess. Use a longer passphrase.</value>
+  </data>
 </root>

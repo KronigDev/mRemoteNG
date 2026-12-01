@@ -4,6 +4,7 @@ using System.Security;
 using System.Windows.Forms;
 using mRemoteNG.App;
 using mRemoteNG.Security;
+using mRemoteNG.Security.MasterKeys;
 using mRemoteNG.Security.PasswordCreation;
 using mRemoteNG.Themes;
 using mRemoteNG.Tools;
@@ -21,6 +22,7 @@ namespace mRemoteNG.UI.Forms
         private const int StrengthDebounceMilliseconds = 300;
         private readonly Button _btnShowPassword = new();
         private readonly Label _lblStrength = new();
+        private readonly CheckBox _chkRemember = new();
         private readonly System.Windows.Forms.Timer _strengthDebounceTimer = new();
         private readonly BackgroundWorker _strengthWorker = new();
         private ToolTip _toolTip;
@@ -51,6 +53,15 @@ namespace mRemoteNG.UI.Forms
         private bool NewPasswordMode { get; }
 
         /// <summary>
+        /// The master password of the connections file: a new one must meet
+        /// <see cref="MasterPasswordPolicy"/>, and "Remember on this PC" is offered.
+        /// </summary>
+        private bool MasterPasswordMode { get; }
+
+        /// <summary>True when the user ticked "Remember on this PC" (master password mode only).</summary>
+        public bool RememberOnThisPc => MasterPasswordMode && _chkRemember.Checked;
+
+        /// <summary>
         /// Creates a new password form for entering or setting a password.
         /// </summary>
         /// <param name="passwordName"></param>
@@ -60,12 +71,19 @@ namespace mRemoteNG.UI.Forms
         /// to continue.
         /// </param>
         public FrmPassword(string? passwordName = null, bool newPasswordMode = true)
+            : this(passwordName, newPasswordMode, masterPassword: false)
+        {
+        }
+
+        public FrmPassword(string? passwordName, bool newPasswordMode, bool masterPassword)
         {
             InitializeComponent();
             _passwordName = passwordName;
             NewPasswordMode = newPasswordMode;
+            MasterPasswordMode = masterPassword;
             AddShowPasswordButton();
             AddStrengthLabel();
+            AddRememberCheckBox();
         }
 
         /// <summary>
@@ -145,6 +163,7 @@ namespace mRemoteNG.UI.Forms
 
             lblPassword.Text = Language.Password;
             lblVerify.Text = Language.Verify;
+            _chkRemember.Text = Language.MasterPasswordRememberOnThisPc;
             btnCancel.Text = Language._Cancel;
             btnOK.Text = Language._Ok;
         }
@@ -170,6 +189,16 @@ namespace mRemoteNG.UI.Forms
 
         private bool VerifyNewPassword()
         {
+            if (MasterPasswordMode)
+            {
+                string problem = MasterPasswordPolicy.Validate(txtPassword.Text);
+                if (problem != null)
+                {
+                    ShowStatus(problem);
+                    return false;
+                }
+            }
+
             if (txtPassword.Text.Length >= MinimumPasswordLength)
             {
                 if (PasswordShown || txtPassword.Text == txtVerify.Text)
@@ -241,6 +270,16 @@ namespace mRemoteNG.UI.Forms
             _lblStrength.Visible = false;
             tableLayoutPanel1.Controls.Add(_lblStrength, 2, 3);
             txtPassword.TextChanged += (_, _) => ScheduleStrengthUpdate();
+        }
+
+        private void AddRememberCheckBox()
+        {
+            _chkRemember.Name = "chkRemember";
+            _chkRemember.AutoSize = true;
+            _chkRemember.Checked = false;
+            _chkRemember.Visible = MasterPasswordMode;
+            _chkRemember.TabIndex = 5;
+            tableLayoutPanel1.Controls.Add(_chkRemember, 1, 5);
         }
 
         private void ScheduleStrengthUpdate()

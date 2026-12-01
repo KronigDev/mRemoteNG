@@ -5,6 +5,8 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
+using System.Linq;
+using mRemoteNG.Security;
 using System.Security;
 using mRemoteNG.App;
 using mRemoteNG.Messages;
@@ -34,6 +36,30 @@ namespace mRemoteNG.Tools
                 Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg, "GetIconFromFile failed (Tools.Misc)" + Environment.NewLine + ex.Message, true);
                 return null;
             }
+        }
+
+        /// <summary>
+        /// Asks for the master password of a connections file. <paramref name="isNew"/> asks twice and
+        /// enforces <see cref="Security.MasterKeys.MasterPasswordPolicy"/>. Returns null when cancelled.
+        /// </summary>
+        public static Security.MasterKeys.MasterPasswordAnswer MasterPasswordDialog(string displayName, bool isNew)
+        {
+            Security.MasterKeys.MasterPasswordAnswer answer = null;
+            void Ask()
+            {
+                using FrmPassword passwordForm = new(displayName ?? string.Empty, isNew, masterPassword: true);
+                Optional<SecureString> password = FrmMain.IsCreated && FrmMain.Default.Visible
+                    ? passwordForm.GetKey(FrmMain.Default)
+                    : passwordForm.GetKey();
+                if (password.Any() && password.First().Length > 0)
+                    answer = new Security.MasterKeys.MasterPasswordAnswer(password.First().ConvertToUnsecureString(), passwordForm.RememberOnThisPc);
+            }
+
+            if (FrmMain.IsCreated && FrmMain.Default.InvokeRequired)
+                FrmMain.Default.Invoke((Action)Ask);
+            else
+                Ask();
+            return answer;
         }
 
         public static Optional<SecureString> PasswordDialog(string? passwordName = null, bool verify = true)
