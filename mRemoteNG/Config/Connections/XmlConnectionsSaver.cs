@@ -29,12 +29,12 @@ namespace mRemoteNG.Config.Connections
 
         public void Save(ConnectionTreeModel connectionTreeModel, string propertyNameTrigger = "")
         {
-            ICryptographyProvider cryptographyProvider = new ConnectionsFileCryptoProviderFactory().Build();
+            RootNodeInfo rootNode = connectionTreeModel.RootNodes.OfType<RootNodeInfo>().First();
+            Security.MasterKeys.MasterKeyCryptographyProvider cryptographyProvider = new ConnectionsFileCryptoProviderFactory().Build(rootNode);
             XmlConnectionSerializerFactory serializerFactory = new();
 
-            Serializers.ISerializer<Connection.ConnectionInfo, string> xmlConnectionsSerializer = serializerFactory.Build(cryptographyProvider, connectionTreeModel, _saveFilter, Properties.OptionsSecurityPage.Default.EncryptCompleteConnectionsFile);
+            Serializers.ISerializer<Connection.ConnectionInfo, string> xmlConnectionsSerializer = serializerFactory.Build(cryptographyProvider, connectionTreeModel, _saveFilter);
 
-            RootNodeInfo rootNode = connectionTreeModel.RootNodes.OfType<RootNodeInfo>().First();
             string xml = xmlConnectionsSerializer.Serialize(rootNode);
 
             // Refuse to overwrite the connection file with an empty document. An empty

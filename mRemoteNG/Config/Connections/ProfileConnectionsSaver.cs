@@ -1,10 +1,12 @@
 ﻿using System;
+using System.Linq;
 using System.Runtime.Versioning;
 using mRemoteNG.Config.Serializers.ConnectionSerializers.Xml;
 using mRemoteNG.Config.UserProfiles;
 using mRemoteNG.Security;
 using mRemoteNG.Security.Factories;
 using mRemoteNG.Tree;
+using mRemoteNG.Tree.Root;
 
 namespace mRemoteNG.Config.Connections
 {
@@ -16,12 +18,12 @@ namespace mRemoteNG.Config.Connections
         public void Save(ConnectionTreeModel connectionTreeModel, string propertyNameTrigger = "")
         {
             XmlConnectionSerializerFactory serializerFactory = new();
+            RootNodeInfo rootNode = connectionTreeModel.RootNodes.OfType<RootNodeInfo>().First();
             string xml = serializerFactory.Build(
-                new CryptoProviderFactoryFromSettings().Build(),
+                new ConnectionsFileCryptoProviderFactory().Build(rootNode),
                 connectionTreeModel,
-                saveFilter,
-                Properties.OptionsSecurityPage.Default.EncryptCompleteConnectionsFile)
-                .Serialize(connectionTreeModel.RootNodes[0]);
+                saveFilter)
+                .Serialize(rootNode);
 
             // Refuse to overwrite the profile store with an empty document. The profile
             // store has no rolling backup, so an empty write destroys the connections

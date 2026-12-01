@@ -3,6 +3,7 @@ using System.IO;
 using mRemoteNG.Config;
 using mRemoteNG.Config.Connections;
 using mRemoteNG.Security;
+using mRemoteNG.Security.MasterKeys;
 using mRemoteNG.Tree;
 using mRemoteNG.Tree.Root;
 using NUnit.Framework;
@@ -19,9 +20,10 @@ public class XmlConnectionsSaveFailureTests
         string destination = Path.Combine(directory, "connections.xml");
         Directory.CreateDirectory(destination); // A directory cannot be atomically replaced by the saved file.
         var model = new ConnectionTreeModel();
+        MasterKeyEnvelope envelope = MasterKeyEnvelope.Create("Synthetic-Test-Master-Key-123!", out MasterKey key, iterations: 1000);
         model.AddRootNode(new RootNodeInfo(RootNodeType.Connection)
         {
-            PasswordString = "Synthetic-Test-Master-Key-123!"
+            MasterKeyProvider = new MasterKeyCryptographyProvider(key, envelope)
         });
         try
         {

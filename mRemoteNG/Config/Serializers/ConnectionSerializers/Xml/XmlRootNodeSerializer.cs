@@ -2,6 +2,7 @@
 using System.Runtime.Versioning;
 using System.Xml.Linq;
 using mRemoteNG.Security;
+using mRemoteNG.Security.MasterKeys;
 using mRemoteNG.Security.SymmetricEncryption;
 using mRemoteNG.Tree.Root;
 
@@ -10,6 +11,8 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
     [SupportedOSPlatform("windows")]
     public class XmlRootNodeSerializer
     {
+        public const string MasterKeyProtectionMarker = "MasterKey";
+
         public XElement SerializeRootNodeInfo(RootNodeInfo rootNodeInfo, ICryptographyProvider cryptographyProvider, Version version, bool fullFileEncryption = false)
         {
             XNamespace xmlNamespace = "http://mremoteng.org";
@@ -26,7 +29,15 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
             element.Add(new XAttribute(XName.Get("FullFileEncryption"), fullFileEncryption.ToString().ToLowerInvariant()));
             if (cryptographyProvider is DpapiCryptographyProvider)
                 element.Add(new XAttribute(XName.Get("KeyProtection"), "Dpapi"));
-            element.Add(CreateProtectedAttribute(rootNodeInfo, cryptographyProvider));
+            if (cryptographyProvider is MasterKeyCryptographyProvider masterKeyProvider)
+            {
+                element.Add(new XAttribute(XName.Get("KeyProtection"), MasterKeyProtectionMarker));
+                element.Add(new XAttribute(XName.Get("Protected"), masterKeyProvider.Envelope.ToString()));
+            }
+            else
+            {
+                element.Add(CreateProtectedAttribute(rootNodeInfo, cryptographyProvider));
+            }
             element.Add(new XAttribute(XName.Get("ConfVersion"), version.ToString(2)));
             return element;
         }

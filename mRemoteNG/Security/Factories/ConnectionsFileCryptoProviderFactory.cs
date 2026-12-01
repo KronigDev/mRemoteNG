@@ -1,28 +1,23 @@
-using mRemoteNG.Properties;
-using mRemoteNG.Security.SymmetricEncryption;
+using System;
+using mRemoteNG.Security.MasterKeys;
+using mRemoteNG.Tree.Root;
 
 namespace mRemoteNG.Security.Factories
 {
     /// <summary>
-    /// Builds the cryptography provider used specifically for <c>confCons.xml</c> (the connections
-    /// file) — the only place the "Protect connections file with this Windows user account (DPAPI)"
-    /// opt-in (<see cref="OptionsSecurityPage.UseDpapiProtection"/>) applies. Deliberately separate
-    /// from <see cref="CryptoProviderFactoryFromSettings"/>, which several unrelated subsystems
-    /// (the SQLite user profile store's outer encryption, the credential repository list) also
-    /// depend on and which must keep using the password-derived engine/mode/KDF settings regardless
-    /// of this checkbox.
+    /// The cryptography provider that saves connections (file, export, profile store): always the
+    /// master key of the root node. There is no fallback to the public default key or to DPAPI –
+    /// without a master key nothing is saved.
     /// </summary>
-    public class ConnectionsFileCryptoProviderFactory : ICryptoProviderFactory
+    public class ConnectionsFileCryptoProviderFactory
     {
-        public ICryptographyProvider Build()
+        /// <exception cref="MasterPasswordRequiredException">No master password is set for this root.</exception>
+        public MasterKeyCryptographyProvider Build(RootNodeInfo rootNode)
         {
-            // DPAPI is a distinct, explicit opt-in (Options > Security > "Protect with Windows user
-            // account (DPAPI)") — it bypasses the engine/mode/KDF settings entirely, since it needs
-            // none of them. Everyone who hasn't turned it on keeps today's exact behaviour.
-            if (Properties.OptionsSecurityPage.Default.UseDpapiProtection)
-                return new DpapiCryptographyProvider();
+            if (rootNode == null)
+                throw new ArgumentNullException(nameof(rootNode));
 
-            return new CryptoProviderFactoryFromSettings().Build();
+            return rootNode.MasterKeyProvider ?? throw new MasterPasswordRequiredException();
         }
     }
 }

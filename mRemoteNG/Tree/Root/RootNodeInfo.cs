@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using mRemoteNG.Connection;
 using mRemoteNG.Container;
+using mRemoteNG.Security.MasterKeys;
 using mRemoteNG.Tools;
 using mRemoteNG.Resources.Language;
 using System.Runtime.Versioning;
@@ -68,6 +69,12 @@ namespace mRemoteNG.Tree.Root
         [Browsable(false)] public string DefaultPassword { get; } = "mR3m"; //TODO move password away from code to settings
 
         [Browsable(false)] public RootNodeType Type { get; set; }
+
+        /// <summary>
+        /// The master key that encrypts this connections file (format 3.0). Null until the file was
+        /// unlocked or a master password was set; saving is refused while it is null.
+        /// </summary>
+        [Browsable(false)] public MasterKeyCryptographyProvider MasterKeyProvider { get; set; }
 
         public override TreeNodeType GetTreeNodeType()
         {

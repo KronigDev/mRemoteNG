@@ -40,7 +40,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
         private readonly string ConnectionFileName = "";
         // Must match the newest version written by XmlConnectionSerializerFactory,
         // otherwise the app refuses to open files it saved itself
-        internal const double MaxSupportedConfVersion = 2.9;
+        internal const double MaxSupportedConfVersion = 3.0;
         private readonly RootNodeInfo _rootNodeInfo = new(RootNodeType.Connection);
         // Ids handed out while reading the current file, to keep each one unique.
         private readonly HashSet<string> _connectionIds = new(StringComparer.Ordinal);

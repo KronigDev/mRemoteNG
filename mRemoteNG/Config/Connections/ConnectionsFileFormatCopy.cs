@@ -25,6 +25,9 @@ namespace mRemoteNG.Config.Connections
             using (StreamReader reader = File.OpenText(filePath))
                 oldVersion = ReadVersion(reader);
             if (newVersion == null || oldVersion == null || oldVersion >= newVersion) return null;
+            // From 3.0 on the file is encrypted under the master key. A copy in an older format would
+            // keep the passwords under the old, weaker protection (often the public default key).
+            if (newVersion >= new Version(3, 0)) return null;
 
             string copyPath = $"{filePath}.v{oldVersion.ToString(2)}.bak";
             // Never replaced: an older version that rejects the upgraded file can write an empty

@@ -85,18 +85,20 @@ namespace mRemoteNG.App
                 switch (saveFormat)
                 {
                     case SaveFormat.mRXML:
-                        ICryptographyProvider cryptographyProvider = new ConnectionsFileCryptoProviderFactory().Build();
-                        RootNodeInfo? rootNode = exportTarget.GetRootParent() as RootNodeInfo;
-                        XmlConnectionNodeSerializer29 connectionNodeSerializer = new(
+                        // Exported under the master key of the open file, like the file itself.
+                        RootNodeInfo? rootNode = exportTarget.GetRootParent() as RootNodeInfo
+                                                 ?? exportTarget as RootNodeInfo;
+                        if (rootNode == null)
+                            throw new Security.MasterKeys.MasterPasswordRequiredException();
+                        Security.MasterKeys.MasterKeyCryptographyProvider cryptographyProvider = new ConnectionsFileCryptoProviderFactory().Build(rootNode);
+                        XmlConnectionNodeSerializer30 connectionNodeSerializer = new(
                                                                                          cryptographyProvider,
-                                                                                         rootNode?.PasswordString
-                                                                                                 .ConvertToSecureString() ??
-                                                                                         new RootNodeInfo(RootNodeType
-                                                                                                              .Connection)
-                                                                                             .PasswordString
-                                                                                             .ConvertToSecureString(),
+                                                                                         new System.Security.SecureString(),
                                                                                          saveFilter);
-                        serializer = new XmlConnectionsSerializer(cryptographyProvider, connectionNodeSerializer);
+                        serializer = new XmlConnectionsSerializer(cryptographyProvider, connectionNodeSerializer)
+                        {
+                            UseFullEncryption = true
+                        };
                         break;
                     case SaveFormat.mRCSV:
                         serializer =

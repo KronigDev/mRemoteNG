@@ -5,6 +5,7 @@ using mRemoteNG.Config.Connections;
 using mRemoteNG.Config.DataProviders;
 using mRemoteNG.Connection;
 using mRemoteNG.Security;
+using mRemoteNG.Security.MasterKeys;
 using mRemoteNG.Tree;
 using mRemoteNG.Tree.Root;
 using NUnit.Framework;
@@ -41,14 +42,26 @@ public class ConnectionsFileFormatCopyTests
     }
 
     [Test]
-    public void FileInAnOlderFormatIsCopiedBeforeItIsSavedInTheNewOne()
+    public void OlderFormatIsNotCopiedWhenSavingFormat30()
     {
+        // A copy in the old format would keep the passwords under the old, weaker protection.
         File.WriteAllText(_filePath, File26);
 
         Save();
 
+        Assert.That(File.Exists(_copyPath), Is.False);
+        Assert.That(VersionOf(_filePath), Is.EqualTo(new Version(3, 0)));
+    }
+
+    [Test]
+    public void OlderFormatsAreStillCopiedBetweenEachOther()
+    {
+        File.WriteAllText(_filePath, File26);
+
+        string copy = ConnectionsFileFormatCopy.KeepIfUpgrading(_filePath, "<Connections ConfVersion=\"2.9\" />");
+
+        Assert.That(copy, Is.EqualTo(_copyPath));
         Assert.That(File.ReadAllText(_copyPath), Is.EqualTo(File26));
-        Assert.That(VersionOf(_filePath), Is.GreaterThan(new Version(2, 6)));
     }
 
     [Test]
@@ -75,6 +88,7 @@ public class ConnectionsFileFormatCopyTests
     public void CopyIsKeptWhenTheRollingBackupsArePruned()
     {
         File.WriteAllText(_filePath, File26);
+        File.WriteAllText(_copyPath, File26); // made by an earlier version
         Save();
         string rollingBackup = string.Format(mRemoteNG.Properties.OptionsBackupPage.Default.BackupFileNameFormat, _filePath, DateTime.Now.AddMinutes(1));
         File.WriteAllText(rollingBackup, File26);
@@ -93,6 +107,7 @@ public class ConnectionsFileFormatCopyTests
         try
         {
             File.WriteAllText(_filePath, File26);
+            File.WriteAllText(_copyPath, File26); // made by an earlier version
             Save();
             string rollingBackup = string.Format(mRemoteNG.Properties.OptionsBackupPage.Default.BackupFileNameFormat, _filePath, DateTime.Now.AddMinutes(1));
             File.WriteAllText(rollingBackup, File26);
@@ -138,6 +153,8 @@ public class ConnectionsFileFormatCopyTests
     {
         ConnectionTreeModel model = new();
         RootNodeInfo root = new(RootNodeType.Connection);
+        MasterKeyEnvelope envelope = MasterKeyEnvelope.Create("Synthetic-Test-Master-Key-123!", out MasterKey key, iterations: 1000);
+        root.MasterKeyProvider = new MasterKeyCryptographyProvider(key, envelope);
         root.AddChild(new ConnectionInfo { Name = "server", Hostname = "server.example" });
         model.AddRootNode(root);
         new XmlConnectionsSaver(_filePath, new SaveFilter()).Save(model);
