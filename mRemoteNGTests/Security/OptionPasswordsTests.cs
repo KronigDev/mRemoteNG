@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using mRemoteNG.App;
 using mRemoteNG.Security;
 using mRemoteNG.Security.SymmetricEncryption;
@@ -113,6 +114,33 @@ namespace mRemoteNGTests.Security
 
             Assert.That(OptionPasswords.Unprotect(foreign), Is.Empty);
             Assert.That(OptionPasswords.Unprotect("dpapi:not base64!"), Is.Empty);
+        }
+
+        private static string Foreign(byte seed) =>
+            "dpapi:" + Convert.ToBase64String(new byte[] { 1, 0, 0, 0, 0xd0, 0x8c, 0x9d, 0xdf, 1, 0x15, 0xd1, 0x11, seed });
+
+        [Test]
+        public void AnUnreadableValueIsReportedOnce()
+        {
+            string foreign = Foreign(42);
+            int Warnings() => Runtime.MessageCollector.Messages.Count(m => m.Class == mRemoteNG.Messages.MessageClass.WarningMsg);
+            int before = Warnings();
+
+            OptionPasswords.Unprotect(foreign);
+            OptionPasswords.Unprotect(foreign);
+
+            Assert.That(Warnings(), Is.EqualTo(before + 1));
+        }
+
+        [Test]
+        public void AnEmptyEntryDoesNotOverwriteAnUnreadableValue()
+        {
+            string foreign = Foreign(43);
+            string readable = OptionPasswords.Protect(Password, portable: false);
+
+            Assert.That(OptionPasswords.ProtectKeepingUnreadable("", foreign), Is.EqualTo(foreign));
+            Assert.That(OptionPasswords.ProtectKeepingUnreadable("", readable), Is.Empty);
+            Assert.That(OptionPasswords.Unprotect(OptionPasswords.ProtectKeepingUnreadable("new", foreign)), Is.EqualTo("new"));
         }
 
         [Test]

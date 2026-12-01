@@ -97,7 +97,8 @@ namespace mRemoteNG.Connection
 
                     // Kept in user.config: never in clear.
                     if (destinationInstance is System.Configuration.ApplicationSettingsBase && IsSecret(property.Name))
-                        value = Security.OptionPasswords.Protect(value as string);
+                        value = Security.OptionPasswords.ProtectKeepingUnreadable(value as string,
+                            propertyFromDestination.GetValue(destinationInstance, null) as string);
 
                     propertyFromDestination.SetValue(destinationInstance, value, null);
                 }

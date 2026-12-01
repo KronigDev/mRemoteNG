@@ -123,7 +123,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
 
             Properties.OptionsUpdatesPage.Default.UpdateProxyUseAuthentication = chkUseProxyAuthentication.Checked;
             Properties.OptionsUpdatesPage.Default.UpdateProxyAuthUser = txtProxyUsername.Text;
-            Properties.OptionsUpdatesPage.Default.UpdateProxyAuthPass = OptionPasswords.Protect(txtProxyPassword.Text);
+            Properties.OptionsUpdatesPage.Default.UpdateProxyAuthPass = OptionPasswords.ProtectKeepingUnreadable(txtProxyPassword.Text, Properties.OptionsUpdatesPage.Default.UpdateProxyAuthPass);
 
             // Mark that the user has explicitly configured their update preference so the
             // first-run preference prompt does not appear again.

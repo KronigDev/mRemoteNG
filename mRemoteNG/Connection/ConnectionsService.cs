@@ -154,7 +154,11 @@ namespace mRemoteNG.Connection
             if (ProfileDataProvider is not null)
                 connectionLoader = new ProfileConnectionsLoader(ProfileDataProvider);
             else if (useDatabase)
-                connectionLoader = new SqlConnectionsLoader(_localConnectionPropertiesSerializer, _localConnectionPropertiesDataProvider);
+                connectionLoader = new SqlConnectionsLoader(_localConnectionPropertiesSerializer, _localConnectionPropertiesDataProvider)
+                {
+                    MasterKeyResolver = new OpenKeyFirstResolver(new InteractiveMasterKeyResolver(),
+                        () => UsingDatabase ? ConnectionTreeModel?.RootNodes.OfType<RootNodeInfo>().FirstOrDefault()?.MasterKeyProvider : null)
+                };
             else
                 connectionLoader = new XmlConnectionsLoader(connectionFileName);
 

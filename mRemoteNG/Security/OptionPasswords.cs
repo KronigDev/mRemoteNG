@@ -122,9 +122,51 @@ namespace mRemoteNG.Security
             }
             catch (Exception ex) when (ex is CryptographicException or FormatException)
             {
+                ReportUnreadableOnce(stored);
                 return "";
             }
         }
+
+        private static readonly System.Collections.Generic.HashSet<string> ReportedUnreadable = new(StringComparer.Ordinal);
+
+        /// <summary>
+        /// A password protected for another Windows user or another PC (a portable copy) reads as
+        /// empty; the user is told once, so the empty field is not a mystery.
+        /// </summary>
+        private static void ReportUnreadableOnce(string stored)
+        {
+            lock (ReportedUnreadable)
+            {
+                if (!ReportedUnreadable.Add(stored)) return;
+            }
+
+            Runtime.MessageCollector?.AddMessage(MessageClass.WarningMsg,
+                "A saved password was protected for another Windows user or another PC and cannot be read here. Enter it again in the options.");
+        }
+
+        /// <summary>True when the value is protected but cannot be read by this user on this PC.</summary>
+        internal static bool IsUnreadable(string stored)
+        {
+            if (string.IsNullOrEmpty(stored) || !IsProtected(stored)) return false;
+            try
+            {
+                ProtectedData.Unprotect(Convert.FromBase64String(stored.Substring(DpapiPrefix.Length)), Entropy, DataProtectionScope.CurrentUser);
+                return false;
+            }
+            catch (Exception ex) when (ex is CryptographicException or FormatException)
+            {
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// What to store for a password field: an empty field over a value that could not be read here
+        /// (protected on another PC) keeps that value, instead of wiping it for the other PC.
+        /// </summary>
+        public static string ProtectKeepingUnreadable(string plainText, string previouslyStored) =>
+            string.IsNullOrEmpty(plainText) && IsUnreadable(previouslyStored)
+                ? previouslyStored
+                : Protect(plainText);
 
         internal static bool IsProtected(string stored) => stored.StartsWith(DpapiPrefix, StringComparison.Ordinal);
 
