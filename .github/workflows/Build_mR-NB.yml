@@ -139,6 +139,7 @@ jobs:
           $channel = if ('${{ github.ref }}' -eq 'refs/heads/main') { 'Release' } else { 'Nightly Build' }
           t4 $ttFile -p platformType=${{ matrix.platform }} -p buildNumber=$buildNumber -p "channelName=$channel" -r:"$interopDll"
           Select-String -Path "$env:GITHUB_WORKSPACE\mRemoteNG\Properties\AssemblyInfo.cs" -Pattern 'AssemblyVersion\(' | ForEach-Object { $_.Line }
+          # The MSBuild steps below run with TransformOnBuild=false so they keep this file.
         env:
           PLATFORM: '${{ matrix.platform }}'
   
@@ -165,13 +166,13 @@ jobs:
         if: matrix.deployment == 'framework-dependent'
         shell: pwsh
         run: |
-          & "$env:MSBUILD_EXE" "$Env:GITHUB_WORKSPACE\mRemoteNG\mRemoteNG.csproj" /p:Configuration="Release" /p:Platform=${{ matrix.platform }} /p:MSBuildEnableWorkloadResolver=false /verbosity:minimal
+          & "$env:MSBUILD_EXE" "$Env:GITHUB_WORKSPACE\mRemoteNG\mRemoteNG.csproj" /p:Configuration="Release" /p:Platform=${{ matrix.platform }} /p:MSBuildEnableWorkloadResolver=false /verbosity:minimal /p:TransformOnBuild=false
 
       - name: (08) Build Self-Contained Release
         if: matrix.deployment == 'self-contained'
         shell: pwsh
         run: |
-          & "$env:MSBUILD_EXE" "$Env:GITHUB_WORKSPACE\mRemoteNG\mRemoteNG.csproj" /p:Configuration="Release Self-Contained" /p:Platform=${{ matrix.platform }} /p:MSBuildEnableWorkloadResolver=false /verbosity:minimal /p:SelfContained=true /p:RuntimeIdentifier=win-${{ matrix.arch }} /p:PublishDir="$Env:GITHUB_WORKSPACE\mRemoteNG\bin\${{ matrix.platform }}\${{ matrix.arch }}\Release"
+          & "$env:MSBUILD_EXE" "$Env:GITHUB_WORKSPACE\mRemoteNG\mRemoteNG.csproj" /p:Configuration="Release Self-Contained" /p:Platform=${{ matrix.platform }} /p:MSBuildEnableWorkloadResolver=false /verbosity:minimal /p:TransformOnBuild=false /p:SelfContained=true /p:RuntimeIdentifier=win-${{ matrix.arch }} /p:PublishDir="$Env:GITHUB_WORKSPACE\mRemoteNG\bin\${{ matrix.platform }}\${{ matrix.arch }}\Release"
 
       - name: (08b) Prepare code signing certificate
         if: env.NB_SIGNING_CERT_BASE64 != '' || env.NB_SIGNING_CERT_PASSWORD != ''
@@ -311,6 +312,7 @@ jobs:
           }
           $date = Get-Date -Format "yyyyMMdd"
           $channel = if ('${{ github.ref }}' -eq 'refs/heads/main') { 'Release' } else { 'NB' }
+          if ([int]$build -lt 4000) { throw "Build number $build is not the per-release number (4000 + run number); the updater would not see this release as newer" }
           $zipName = "mRemoteNG-$date-v$version-$channel-$build-${{ matrix.arch }}-${{ matrix.deploy_suffix }}.zip"
           $msiName = "mRemoteNG-$date-v$version-$channel-$build-${{ matrix.arch }}-Installer.msi"
           $tag = "$date-v$version-NB-($build)"
