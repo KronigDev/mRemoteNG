@@ -73,6 +73,26 @@ namespace mRemoteNGTests.Security.MasterKeys
         }
 
         [Test]
+        public void FailureToRememberDoesNotFailTheUnlock()
+        {
+            string blocker = Path.Combine(Path.GetTempPath(), "mrng-blocker-" + Guid.NewGuid().ToString("N"));
+            File.WriteAllText(blocker, "a file where the key folder should be");
+            try
+            {
+                MasterKeyEnvelope envelope = MasterKeyEnvelope.Create(Strong, out _, 1000);
+                var resolver = new InteractiveMasterKeyResolver(new RememberedMasterKeyStore(blocker),
+                    (_, _) => new MasterPasswordAnswer(Strong, true), iterations: 1000);
+
+                Assert.That(resolver.Unlock(envelope, "file"), Is.Not.Null);
+                Assert.That(resolver.CreateNew("file"), Is.Not.Null);
+            }
+            finally
+            {
+                File.Delete(blocker);
+            }
+        }
+
+        [Test]
         public void UnlockWithoutRememberStoresNothing()
         {
             MasterKeyEnvelope envelope = MasterKeyEnvelope.Create(Strong, out _, 1000);

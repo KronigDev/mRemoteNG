@@ -15,6 +15,8 @@ namespace mRemoteNG.Security.MasterKeys
     {
         public const int DefaultIterations = 600_000;
         public const int MinimumIterations = 1000;
+        /// <summary>A crafted file cannot make each unlock attempt run for minutes.</summary>
+        public const int MaximumIterations = 10_000_000;
         private const string Prefix = "mrng3";
         private const string Algorithm = "pbkdf2-sha256";
         private const string VerifierText = "mRemoteNG master key check";
@@ -41,8 +43,8 @@ namespace mRemoteNG.Security.MasterKeys
         {
             if (string.IsNullOrEmpty(password))
                 throw new ArgumentException("The master password cannot be empty.", nameof(password));
-            if (iterations < MinimumIterations)
-                throw new ArgumentOutOfRangeException(nameof(iterations), $"At least {MinimumIterations} iterations are required.");
+            if (iterations < MinimumIterations || iterations > MaximumIterations)
+                throw new ArgumentOutOfRangeException(nameof(iterations), $"Between {MinimumIterations} and {MaximumIterations} iterations are allowed.");
 
             byte[] salt = RandomNumberGenerator.GetBytes(SaltSize);
             key = DeriveKey(password, salt, iterations);
@@ -59,7 +61,8 @@ namespace mRemoteNG.Security.MasterKeys
 
             string[] parts = value.Split('$');
             if (parts.Length != 5 || parts[1] != Algorithm) return false;
-            if (!int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out int iterations) || iterations < MinimumIterations)
+            if (!int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out int iterations)
+                || iterations < MinimumIterations || iterations > MaximumIterations)
                 return false;
             if (!MasterKey.IsV3(parts[4])) return false;
 

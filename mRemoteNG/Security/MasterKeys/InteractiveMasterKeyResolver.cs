@@ -43,11 +43,25 @@ namespace mRemoteNG.Security.MasterKeys
                 if (!envelope.TryUnlock(answer.Password, out MasterKey key)) continue;
 
                 if (answer.Remember)
-                    _store.Remember(envelope, key);
+                    TryRemember(envelope, key);
                 return key;
             }
 
             return null;
+        }
+
+        /// <summary>Remembering is a convenience: if it fails (no DPAPI in this session, no folder), the file still opens.</summary>
+        private void TryRemember(MasterKeyEnvelope envelope, MasterKey key)
+        {
+            try
+            {
+                _store.Remember(envelope, key);
+            }
+            catch (Exception ex)
+            {
+                App.Runtime.MessageCollector?.AddMessage(Messages.MessageClass.WarningMsg,
+                    $"The master password could not be remembered on this PC: {ex.Message}");
+            }
         }
 
         public (MasterKeyEnvelope Envelope, MasterKey Key)? CreateNew(string displayName)
@@ -60,7 +74,7 @@ namespace mRemoteNG.Security.MasterKeys
 
                 MasterKeyEnvelope envelope = MasterKeyEnvelope.Create(answer.Password, out MasterKey key, _iterations);
                 if (answer.Remember)
-                    _store.Remember(envelope, key);
+                    TryRemember(envelope, key);
                 return (envelope, key);
             }
         }

@@ -11,7 +11,9 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
         public XDocument EncryptDocument(XDocument documentToEncrypt, SecureString encryptionKey)
         {
             string contentToEncrypt = GetContentToEncrypt(documentToEncrypt.Root);
-            string encryptedContent = _cryptographyProvider.Encrypt(contentToEncrypt, encryptionKey);
+            string encryptedContent = _cryptographyProvider is mRemoteNG.Security.MasterKeys.MasterKeyCryptographyProvider masterKeyProvider
+                ? masterKeyProvider.EncryptBody(contentToEncrypt)
+                : _cryptographyProvider.Encrypt(contentToEncrypt, encryptionKey);
             XDocument encryptedDocument = ReplaceInnerXml(documentToEncrypt, encryptedContent);
             return encryptedDocument;
         }

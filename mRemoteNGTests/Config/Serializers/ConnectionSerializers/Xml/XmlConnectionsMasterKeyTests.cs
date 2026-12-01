@@ -82,7 +82,8 @@ public class XmlConnectionsMasterKeyTests
 
         Assert.That(() => new LegacyRijndaelCryptographyProvider().Decrypt(body, defaultKey), Throws.Exception);
         Assert.That(() => new AeadCryptographyProvider().Decrypt(body, defaultKey), Throws.Exception);
-        Assert.That(_key.Decrypt(body), Does.Contain("srv01"));
+        Assert.That(_root.MasterKeyProvider.DecryptBody(body), Does.Contain("srv01"));
+        Assert.That(() => _key.Decrypt(body), Throws.Exception, "the body is bound to the root");
     }
 
     [Test]
@@ -239,5 +240,95 @@ public class XmlConnectionsMasterKeyTests
         Assert.That(loaded.GetRecursiveChildList().Single(c => c.Name == "con1").Password, Is.EqualTo("s3cret!"));
         Assert.That(loaded.RootNodes.OfType<RootNodeInfo>().Single().MasterKeyProvider, Is.Null);
         resolver.DidNotReceiveWithAnyArgs().Unlock(default, default);
+    }
+
+    [Test]
+    public void FailedImportDoesNotStopSavingTheOpenFile()
+    {
+        bool saved = Runtime.ConnectionsService.IsConnectionsFileLoaded;
+        Runtime.ConnectionsService.IsConnectionsFileLoaded = true;
+        try
+        {
+            Assert.That(() => new XmlConnectionsDeserializer().Deserialize("<mrng:Connections xmlns:mrng=\"http://mremoteng.org\" ConfVersion=\"2.9\" Protected=\"broken\"><Node", true), Throws.Exception);
+
+            Assert.That(Runtime.ConnectionsService.IsConnectionsFileLoaded, Is.True);
+        }
+        finally
+        {
+            Runtime.ConnectionsService.IsConnectionsFileLoaded = saved;
+        }
+    }
+
+    [Test]
+    public void CancelledUnlockDoesNotStopSavingTheOpenFile()
+    {
+        bool saved = Runtime.ConnectionsService.IsConnectionsFileLoaded;
+        Runtime.ConnectionsService.IsConnectionsFileLoaded = true;
+        IMasterKeyResolver resolver = Substitute.For<IMasterKeyResolver>();
+        resolver.Unlock(Arg.Any<MasterKeyEnvelope>(), Arg.Any<string>()).Returns((MasterKey)null);
+        try
+        {
+            Assert.That(Load(Serialize(), resolver), Is.Null);
+
+            Assert.That(Runtime.ConnectionsService.IsConnectionsFileLoaded, Is.True);
+        }
+        finally
+        {
+            Runtime.ConnectionsService.IsConnectionsFileLoaded = saved;
+        }
+    }
+
+    private IMasterKeyResolver KeyResolver()
+    {
+        IMasterKeyResolver resolver = Substitute.For<IMasterKeyResolver>();
+        resolver.Unlock(Arg.Any<MasterKeyEnvelope>(), Arg.Any<string>()).Returns(call =>
+        {
+            ((MasterKeyEnvelope)call[0]).TryUnlock(MasterPassword, out MasterKey key);
+            return key;
+        });
+        return resolver;
+    }
+
+    private static ConnectionTreeModel LoadOrNull(Func<ConnectionTreeModel> load)
+    {
+        try
+        {
+            return load();
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    [Test]
+    public void PlainBodyIn30FileIsRejected()
+    {
+        XmlDocument document = SecureXmlHelper.LoadXmlFromString(Serialize());
+        document.DocumentElement.SetAttribute("FullFileEncryption", "false");
+        document.DocumentElement.InnerXml = "<Node Name=\"injected\" Type=\"Connection\" Hostname=\"attacker.example\" />";
+
+        ConnectionTreeModel loaded = LoadOrNull(() => Load(document.OuterXml, KeyResolver()));
+
+        Assert.That(loaded?.GetRecursiveChildList().Any(c => c.Name == "injected") ?? false, Is.False);
+        Assert.That(loaded, Is.Null);
+    }
+
+    [Test]
+    public void BodyNotBoundToTheRootIsRejected()
+    {
+        XmlDocument document = SecureXmlHelper.LoadXmlFromString(Serialize());
+        document.DocumentElement.InnerText = _key.Encrypt("<Node Name=\"injected\" Type=\"Connection\" Hostname=\"attacker.example\" />");
+
+        Assert.That(LoadOrNull(() => Load(document.OuterXml, KeyResolver())), Is.Null);
+    }
+
+    [Test]
+    public void Version30WithoutMasterKeyMarkerIsRejected()
+    {
+        XmlDocument document = SecureXmlHelper.LoadXmlFromString(Serialize());
+        document.DocumentElement.RemoveAttribute("KeyProtection");
+
+        Assert.That(LoadOrNull(() => Load(document.OuterXml, KeyResolver())), Is.Null);
     }
 }

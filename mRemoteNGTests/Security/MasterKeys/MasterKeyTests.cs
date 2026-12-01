@@ -105,6 +105,8 @@ namespace mRemoteNGTests.Security.MasterKeys
         [TestCase("mrng3$pbkdf2-sha256$10$AAAAAAAAAAAAAAAAAAAAAA==$v3:AAAA")]
         [TestCase("mrng3$pbkdf2-sha256$1000$%%%$v3:AAAA")]
         [TestCase("")]
+        [TestCase("mrng3$pbkdf2-sha256$2147483647$AAAAAAAAAAAAAAAAAAAAAA==$v3:AAAA")]
+        [TestCase("mrng3$pbkdf2-sha256$10000001$AAAAAAAAAAAAAAAAAAAAAA==$v3:AAAA")]
         public void TryParseRejectsGarbage(string value)
         {
             Assert.That(MasterKeyEnvelope.TryParse(value, out _), Is.False);

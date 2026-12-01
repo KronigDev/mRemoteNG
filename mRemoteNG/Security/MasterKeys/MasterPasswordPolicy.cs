@@ -17,9 +17,13 @@ namespace mRemoteNG.Security.MasterKeys
                 return Language.MasterPasswordTooShort;
 
             string[] userInputs = { Environment.UserName, Environment.MachineName, "mRemoteNG" };
-            PasswordStrengthResult result = PasswordStrengthMeter.Evaluate(password, userInputs);
-            bool strongEnough = result.Strength is PasswordStrength.Good or PasswordStrength.Strong
-                                || result.Strength == PasswordStrength.NotEstimated; // longer than the meter rates: very long passphrase
+            // The meter does not rate very long passwords; their beginning is rated instead, so a long
+            // run of one character is not accepted unrated.
+            string rated = password.Length > PasswordStrengthMeter.MaximumPasswordLength
+                ? password.Substring(0, PasswordStrengthMeter.MaximumPasswordLength)
+                : password;
+            PasswordStrengthResult result = PasswordStrengthMeter.Evaluate(rated, userInputs);
+            bool strongEnough = result.Strength is PasswordStrength.Good or PasswordStrength.Strong;
             return strongEnough ? null : Language.MasterPasswordTooWeak;
         }
     }

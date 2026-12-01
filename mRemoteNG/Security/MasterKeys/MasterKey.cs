@@ -29,7 +29,13 @@ namespace mRemoteNG.Security.MasterKeys
         public static bool IsV3(string value) =>
             value != null && value.StartsWith(ValuePrefix, StringComparison.Ordinal);
 
-        public string Encrypt(string plainText)
+        public string Encrypt(string plainText) => Encrypt(plainText, null);
+
+        public string Decrypt(string cipherText) => Decrypt(cipherText, null);
+
+        /// <param name="context">Bound to the ciphertext as additional authenticated data: decrypting
+        /// with another context fails. Null for ordinary values.</param>
+        public string Encrypt(string plainText, string context)
         {
             ThrowIfDisposed();
             if (string.IsNullOrEmpty(plainText)) return "";
@@ -43,7 +49,7 @@ namespace mRemoteNG.Security.MasterKeys
             try
             {
                 using AesGcm aes = new(_key, TagSize);
-                aes.Encrypt(nonce, plainBytes, cipher, tag, AssociatedData);
+                aes.Encrypt(nonce, plainBytes, cipher, tag, AssociatedDataFor(context));
             }
             finally
             {
@@ -53,7 +59,7 @@ namespace mRemoteNG.Security.MasterKeys
             return ValuePrefix + Convert.ToBase64String(payload);
         }
 
-        public string Decrypt(string cipherText)
+        public string Decrypt(string cipherText, string context)
         {
             ThrowIfDisposed();
             if (string.IsNullOrEmpty(cipherText)) return "";
@@ -79,7 +85,7 @@ namespace mRemoteNG.Security.MasterKeys
             {
                 using AesGcm aes = new(_key, TagSize);
                 aes.Decrypt(payload.AsSpan(0, NonceSize), payload.AsSpan(NonceSize, cipherLength),
-                            payload.AsSpan(NonceSize + cipherLength, TagSize), plainBytes, AssociatedData);
+                            payload.AsSpan(NonceSize + cipherLength, TagSize), plainBytes, AssociatedDataFor(context));
                 return Encoding.UTF8.GetString(plainBytes);
             }
             catch (CryptographicException)
@@ -91,6 +97,9 @@ namespace mRemoteNG.Security.MasterKeys
                 CryptographicOperations.ZeroMemory(plainBytes);
             }
         }
+
+        private static byte[] AssociatedDataFor(string context) =>
+            string.IsNullOrEmpty(context) ? AssociatedData : Encoding.UTF8.GetBytes("mrng3|" + context);
 
         /// <summary>A copy of the raw key, for remembering it on this PC.</summary>
         public byte[] ExportKeyBytes()

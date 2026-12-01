@@ -94,7 +94,14 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
                     }
                 }
 
-                if (_confVersion >= 2.6)
+                if (_isMasterKeyProtected)
+                {
+                    // Format 3.0 is always encrypted as a whole, bound to the root; plain content is refused.
+                    if (!rootXmlElement.GetAttributeAsBool("FullFileEncryption"))
+                        throw new EncryptionException("The connections file is not encrypted as a whole although its format requires it.");
+                    rootXmlElement.InnerXml = _rootNodeInfo.MasterKeyProvider!.DecryptBody(rootXmlElement.InnerText);
+                }
+                else if (_confVersion >= 2.6)
                 {
                     bool fullFileEncryptionValue = rootXmlElement.GetAttributeAsBool("FullFileEncryption");
                     if (fullFileEncryptionValue)
@@ -113,7 +120,8 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
             }
             catch (Exception ex)
             {
-                Runtime.ConnectionsService.IsConnectionsFileLoaded = false;
+                // The loaded state belongs to the file that is open (ConnectionsService): a failed import,
+                // backup or second file must not stop the open file from being saved.
                 Runtime.MessageCollector.AddExceptionStackTrace(Language.LoadFromXmlFailed, ex);
                 throw;
             }
@@ -167,10 +175,7 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
             IMasterKeyResolver resolver = MasterKeyResolver ?? new InteractiveMasterKeyResolver();
             MasterKey key = resolver.Unlock(envelope, DisplayName);
             if (key == null)
-            {
-                Runtime.ConnectionsService.IsConnectionsFileLoaded = false;
                 return false;
-            }
 
             MasterKeyCryptographyProvider provider = new(key, envelope);
             _rootNodeInfo.MasterKeyProvider = provider;
@@ -181,6 +186,11 @@ namespace mRemoteNG.Config.Serializers.ConnectionSerializers.Xml
 
         private void CreateDecryptor(RootNodeInfo rootNodeInfo, XmlElement? connectionsRootElement = null)
         {
+            // From 3.0 on a file must be under a master key; anything else would fall back to weaker keys.
+            if (connectionsRootElement != null && _confVersion >= 3.0
+                && connectionsRootElement.GetAttributeAsString("KeyProtection") != XmlRootNodeSerializer.MasterKeyProtectionMarker)
+                throw new EncryptionException("A connections file in format 3.0 or later must be protected by a master key.");
+
             _isMasterKeyProtected = connectionsRootElement?.GetAttributeAsString("KeyProtection") == XmlRootNodeSerializer.MasterKeyProtectionMarker
                                     && _confVersion >= 3.0;
             _isDpapiProtected = connectionsRootElement?.GetAttributeAsString("KeyProtection") == DpapiKeyProtectionMarker;
