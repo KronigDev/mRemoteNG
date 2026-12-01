@@ -5,28 +5,28 @@ using NUnit.Framework;
 
 namespace mRemoteNGTests.Connection
 {
+    /// <summary>
+    /// Uses its own <see cref="Settings"/> instance, never <see cref="Settings.Default"/>, and puts
+    /// <see cref="DefaultConnectionInfo.Instance"/> back exactly as it was: other tests depend on both.
+    /// </summary>
     [NonParallelizable]
     public class DefaultConnectionPasswordSettingsTests
     {
-        private string _password, _vnc, _gateway, _token;
+        private Settings _snapshot;
+        private Settings _settings;
 
         [SetUp]
         public void Setup()
         {
-            _password = Settings.Default.ConDefaultPassword;
-            _vnc = Settings.Default.ConDefaultVNCProxyPassword;
-            _gateway = Settings.Default.ConDefaultRDGatewayPassword;
-            _token = Settings.Default.ConDefaultRDGatewayAccessToken;
+            _snapshot = new Settings();
+            DefaultConnectionInfo.Instance.SaveTo(_snapshot, a => "ConDefault" + a);
+            _settings = new Settings();
         }
 
         [TearDown]
         public void Teardown()
         {
-            Settings.Default.ConDefaultPassword = _password;
-            Settings.Default.ConDefaultVNCProxyPassword = _vnc;
-            Settings.Default.ConDefaultRDGatewayPassword = _gateway;
-            Settings.Default.ConDefaultRDGatewayAccessToken = _token;
-            DefaultConnectionInfo.Instance.LoadFrom(Settings.Default, a => "ConDefault" + a);
+            DefaultConnectionInfo.Instance.LoadFrom(_snapshot, a => "ConDefault" + a);
         }
 
         [Test]
@@ -37,15 +37,15 @@ namespace mRemoteNGTests.Connection
             DefaultConnectionInfo.Instance.RDGatewayPassword = "default-gw";
             DefaultConnectionInfo.Instance.RDGatewayAccessToken = "default-token";
 
-            DefaultConnectionInfo.Instance.SaveTo(Settings.Default, a => "ConDefault" + a);
+            DefaultConnectionInfo.Instance.SaveTo(_settings, a => "ConDefault" + a);
 
-            Assert.That(OptionPasswords.IsProtected(Settings.Default.ConDefaultPassword), Is.True);
-            Assert.That(OptionPasswords.IsProtected(Settings.Default.ConDefaultVNCProxyPassword), Is.True);
-            Assert.That(OptionPasswords.IsProtected(Settings.Default.ConDefaultRDGatewayPassword), Is.True);
-            Assert.That(OptionPasswords.IsProtected(Settings.Default.ConDefaultRDGatewayAccessToken), Is.True);
+            Assert.That(OptionPasswords.IsProtected(_settings.ConDefaultPassword), Is.True);
+            Assert.That(OptionPasswords.IsProtected(_settings.ConDefaultVNCProxyPassword), Is.True);
+            Assert.That(OptionPasswords.IsProtected(_settings.ConDefaultRDGatewayPassword), Is.True);
+            Assert.That(OptionPasswords.IsProtected(_settings.ConDefaultRDGatewayAccessToken), Is.True);
 
             DefaultConnectionInfo.Instance.Password = "";
-            DefaultConnectionInfo.Instance.LoadFrom(Settings.Default, a => "ConDefault" + a);
+            DefaultConnectionInfo.Instance.LoadFrom(_settings, a => "ConDefault" + a);
 
             Assert.That(DefaultConnectionInfo.Instance.Password, Is.EqualTo("default-pw"));
             Assert.That(DefaultConnectionInfo.Instance.RDGatewayAccessToken, Is.EqualTo("default-token"));
@@ -54,13 +54,14 @@ namespace mRemoteNGTests.Connection
         [Test]
         public void LegacyPlainDefaultPasswordIsReadAndReprotected()
         {
-            Settings.Default.ConDefaultPassword = "plain-from-old-version";
+            DefaultConnectionInfo.Instance.SaveTo(_settings, a => "ConDefault" + a);
+            _settings.ConDefaultPassword = "plain-from-old-version";
 
-            DefaultConnectionInfo.Instance.LoadFrom(Settings.Default, a => "ConDefault" + a);
+            DefaultConnectionInfo.Instance.LoadFrom(_settings, a => "ConDefault" + a);
             Assert.That(DefaultConnectionInfo.Instance.Password, Is.EqualTo("plain-from-old-version"));
 
-            DefaultConnectionInfo.Instance.SaveTo(Settings.Default, a => "ConDefault" + a);
-            Assert.That(OptionPasswords.IsProtected(Settings.Default.ConDefaultPassword), Is.True);
+            DefaultConnectionInfo.Instance.SaveTo(_settings, a => "ConDefault" + a);
+            Assert.That(OptionPasswords.IsProtected(_settings.ConDefaultPassword), Is.True);
         }
 
         [Test]
@@ -68,9 +69,9 @@ namespace mRemoteNGTests.Connection
         {
             DefaultConnectionInfo.Instance.Username = "someone";
 
-            DefaultConnectionInfo.Instance.SaveTo(Settings.Default, a => "ConDefault" + a);
+            DefaultConnectionInfo.Instance.SaveTo(_settings, a => "ConDefault" + a);
 
-            Assert.That(Settings.Default.ConDefaultUsername, Is.EqualTo("someone"));
+            Assert.That(_settings.ConDefaultUsername, Is.EqualTo("someone"));
         }
     }
 }
