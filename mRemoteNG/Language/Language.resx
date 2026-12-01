@@ -3130,4 +3130,7 @@ Nightly Channel includes Alphas, Betas &amp; Release Candidates.</value>
   <data name="MasterPasswordWrong" xml:space="preserve">
     <value>The master password is wrong. {0} attempt(s) left.</value>
   </data>
+  <data name="ImportNotUnlocked" xml:space="preserve">
+    <value>{0} was not imported: it was not unlocked with its master password.</value>
+  </data>
 </root>

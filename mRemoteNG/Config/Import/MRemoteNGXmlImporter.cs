@@ -14,6 +14,9 @@ namespace mRemoteNG.Config.Import
     // ReSharper disable once InconsistentNaming
     public class MRemoteNGXmlImporter : IConnectionImporter<string>
     {
+        /// <summary>Unlocks a file in format 3.0; null for the interactive default. Replaceable for tests.</summary>
+        public Security.MasterKeys.IMasterKeyResolver? MasterKeyResolver { get; set; }
+
         public void Import(string fileName, ContainerInfo destinationContainer)
         {
             if (fileName == null)
@@ -28,8 +31,18 @@ namespace mRemoteNG.Config.Import
 
             FileDataProvider dataProvider = new(fileName);
             string xmlString = dataProvider.Load();
-            XmlConnectionsDeserializer xmlConnectionsDeserializer = new();
+            XmlConnectionsDeserializer xmlConnectionsDeserializer = new()
+            {
+                DisplayName = Path.GetFileName(fileName),
+                MasterKeyResolver = MasterKeyResolver
+            };
             Tree.ConnectionTreeModel connectionTreeModel = xmlConnectionsDeserializer.Deserialize(xmlString, true);
+            if (connectionTreeModel == null)
+            {
+                Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg,
+                    string.Format(Resources.Language.Language.ImportNotUnlocked, Path.GetFileName(fileName)));
+                return;
+            }
 
             ContainerInfo rootImportContainer = new() { Name = Path.GetFileNameWithoutExtension(fileName)};
             rootImportContainer.AddChildRange(connectionTreeModel.RootNodes.First().Children.ToArray());

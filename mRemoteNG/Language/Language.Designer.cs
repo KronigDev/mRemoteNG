@@ -8636,5 +8636,14 @@ namespace mRemoteNG.Resources.Language {
                 return ResourceManager.GetString("MasterPasswordWrong", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} was not imported: it was not unlocked with its master password..
+        /// </summary>
+        internal static string ImportNotUnlocked {
+            get {
+                return ResourceManager.GetString("ImportNotUnlocked", resourceCulture);
+            }
+        }
     }
 }
