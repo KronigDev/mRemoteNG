@@ -97,6 +97,45 @@ public class LegacyBackupReEncryptorTests
     }
 
     [Test]
+    public void BackupsWithACustomNameFormatAreFound()
+    {
+        string format = mRemoteNG.Properties.OptionsBackupPage.Default.BackupFileNameFormat;
+        mRemoteNG.Properties.OptionsBackupPage.Default.BackupFileNameFormat = "{0}-{1:yyyyMMdd}.old";
+        try
+        {
+            string backup = _filePath + "-20250101.old";
+            File.WriteAllText(backup, LegacyFile(null));
+
+            LegacyBackupReEncryptor.ReEncrypt(_filePath, _provider, null);
+
+            Assert.That(File.ReadAllText(backup), Does.Not.Contain("legacy-host"));
+        }
+        finally
+        {
+            mRemoteNG.Properties.OptionsBackupPage.Default.BackupFileNameFormat = format;
+        }
+    }
+
+    [Test]
+    public void Format30BackupUnderThePreviousKeyMovesToTheNewKey()
+    {
+        MasterKeyEnvelope newEnvelope = MasterKeyEnvelope.Create("An0ther-Long-Passphrase!", out MasterKey newKey, iterations: 1000);
+        var newProvider = new MasterKeyCryptographyProvider(newKey, newEnvelope);
+        ConnectionTreeModel model = new();
+        RootNodeInfo root = new(RootNodeType.Connection) { MasterKeyProvider = _provider };
+        root.AddChild(new ConnectionInfo { Name = "old", Hostname = "legacy-host" });
+        model.AddRootNode(root);
+        string backup = _filePath + ".20250101-1200000000.backup";
+        File.WriteAllText(backup, new XmlConnectionSerializerFactory().Build(_provider, model, new SaveFilter()).Serialize(root));
+
+        var failed = LegacyBackupReEncryptor.ReEncrypt(_filePath, newProvider, null, _provider);
+
+        Assert.That(failed, Is.Empty);
+        string envelope = SecureXmlHelper.LoadXmlFromString(File.ReadAllText(backup)).DocumentElement.GetAttribute("Protected");
+        Assert.That(MasterKeyEnvelope.TryParse(envelope, out MasterKeyEnvelope parsed) && parsed.KeyId == newEnvelope.KeyId, Is.True);
+    }
+
+    [Test]
     public void FormatCopyIsHandledLikeABackup()
     {
         string copy = _filePath + ".v2.9.bak";

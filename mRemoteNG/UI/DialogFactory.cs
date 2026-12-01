@@ -57,8 +57,8 @@ namespace mRemoteNG.UI
                         case 0: // New
                             SaveFileDialog saveAsDialog = ConnectionsSaveAsDialog();
                             saveAsDialog.ShowDialog();
-                            Runtime.ConnectionsService.NewConnectionsFile(saveAsDialog.FileName);
-                            answered = true;
+                            answered = !string.IsNullOrEmpty(saveAsDialog.FileName)
+                                       && Runtime.ConnectionsService.NewConnectionsFile(saveAsDialog.FileName);
                             break;
                         case 1: // Load
                             Runtime.LoadConnections(true);

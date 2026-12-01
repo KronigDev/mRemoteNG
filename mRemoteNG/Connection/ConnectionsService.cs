@@ -50,6 +50,15 @@ namespace mRemoteNG.Connection
         public ConnectionTreeModel ConnectionTreeModel { get; private set; }
 
         private MasterPasswordEnforcer? _masterPasswordEnforcer;
+        private MasterKeyCryptographyProvider? _keyForNextLoad;
+        private IMasterKeyResolver? _masterKeyResolver;
+
+        /// <summary>Unlocks files and databases in format 3.0 (remembered key or prompt); replaceable for tests.</summary>
+        public IMasterKeyResolver MasterKeyResolver
+        {
+            get => _masterKeyResolver ??= new InteractiveMasterKeyResolver();
+            set => _masterKeyResolver = value;
+        }
 
         /// <summary>Sets or asks for the master password; replaceable for tests.</summary>
         public MasterPasswordEnforcer MasterPasswordEnforcer
@@ -58,7 +67,8 @@ namespace mRemoteNG.Connection
             set => _masterPasswordEnforcer = value;
         }
 
-        public void NewConnectionsFile(string filename)
+        /// <returns>False when the file was not created (no master password set, or it failed).</returns>
+        public bool NewConnectionsFile(string filename)
         {
             try
             {
@@ -69,14 +79,25 @@ namespace mRemoteNG.Connection
                 if (!MasterPasswordEnforcer.EnsureMasterKey(rootNode, Path.GetFileName(filename)))
                 {
                     Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg, Language.MasterPasswordNotSet);
-                    return;
+                    return false;
                 }
-                SaveConnections(newConnectionsModel, false, new SaveFilter(), filename, true);
-                LoadConnections(false, false, filename);
+                if (!SaveConnections(newConnectionsModel, false, new SaveFilter(), filename, true))
+                    return false;
+                _keyForNextLoad = rootNode.MasterKeyProvider;
+                try
+                {
+                    LoadConnections(false, false, filename);
+                }
+                finally
+                {
+                    _keyForNextLoad = null;
+                }
+                return true;
             }
             catch (Exception ex)
             {
                 Runtime.MessageCollector.AddExceptionMessage(Language.CouldNotCreateNewConnectionsFile, ex);
+                return false;
             }
         }
 
@@ -156,11 +177,15 @@ namespace mRemoteNG.Connection
             else if (useDatabase)
                 connectionLoader = new SqlConnectionsLoader(_localConnectionPropertiesSerializer, _localConnectionPropertiesDataProvider)
                 {
-                    MasterKeyResolver = new OpenKeyFirstResolver(new InteractiveMasterKeyResolver(),
+                    MasterKeyResolver = new OpenKeyFirstResolver(MasterKeyResolver,
                         () => UsingDatabase ? ConnectionTreeModel?.RootNodes.OfType<RootNodeInfo>().FirstOrDefault()?.MasterKeyProvider : null)
                 };
             else
-                connectionLoader = new XmlConnectionsLoader(connectionFileName);
+                connectionLoader = new XmlConnectionsLoader(connectionFileName)
+                {
+                    // A file just created under a new master password opens without asking for it again.
+                    MasterKeyResolver = new OpenKeyFirstResolver(MasterKeyResolver, () => _keyForNextLoad)
+                };
 
             ConnectionTreeModel newConnectionTreeModel = connectionLoader.Load();
 
@@ -213,9 +238,12 @@ namespace mRemoteNG.Connection
                 return;
             }
 
-            SaveConnections(model, useDatabase, new SaveFilter(), connectionFileName, forceSave: true);
+            bool saved;
+            lock (SaveLock)
+                saved = SaveConnections(model, useDatabase, new SaveFilter(), connectionFileName, forceSave: true);
 
-            if (useDatabase || ProfileDataProvider is not null || string.IsNullOrEmpty(connectionFileName))
+            // Only once the file itself is safe under the new key are its backups rewritten.
+            if (!saved || useDatabase || ProfileDataProvider is not null || string.IsNullOrEmpty(connectionFileName))
                 return;
 
             foreach (string backup in LegacyBackupReEncryptor.ReEncrypt(connectionFileName, root.MasterKeyProvider!, legacyPassword))
@@ -232,10 +260,33 @@ namespace mRemoteNG.Connection
                 return false;
 
             string displayName = UsingDatabase ? Language.SQLServer.TrimEnd(':') : Path.GetFileName(ConnectionFileName);
+            MasterKeyCryptographyProvider? previous = root.MasterKeyProvider;
             if (!MasterPasswordEnforcer.ChangeMasterPassword(root, displayName))
                 return false;
 
-            SaveConnections();
+            bool saved;
+            lock (SaveLock)
+                saved = SaveConnections(ConnectionTreeModel, UsingDatabase, new SaveFilter(), ConnectionFileName, forceSave: true);
+            if (!saved)
+            {
+                // Nothing changed on disk: keep working with the old master password.
+                root.MasterKeyProvider?.Key.Dispose();
+                root.MasterKeyProvider = previous;
+                return false;
+            }
+
+            if (previous != null)
+            {
+                MasterPasswordEnforcer.Forget(previous.Envelope);
+                if (!UsingDatabase && ProfileDataProvider is null && !string.IsNullOrEmpty(ConnectionFileName))
+                {
+                    // Backups made under the old password would still open with it.
+                    foreach (string backup in LegacyBackupReEncryptor.ReEncrypt(ConnectionFileName, root.MasterKeyProvider!, null, previous))
+                        Runtime.MessageCollector.AddMessage(MessageClass.WarningMsg, string.Format(Language.BackupNotReEncrypted, backup));
+                }
+                previous.Key.Dispose();
+            }
+
             Runtime.MessageCollector.AddMessage(MessageClass.InformationMsg, Language.MasterPasswordChanged);
             return true;
         }
@@ -283,9 +334,9 @@ namespace mRemoteNG.Connection
         /// Saves the currently loaded <see cref="ConnectionTreeModel"/> with
         /// no <see cref="SaveFilter"/>.
         /// </summary>
-        public void SaveConnections()
+        public bool SaveConnections()
         {
-            SaveConnections(ConnectionTreeModel, UsingDatabase, new SaveFilter(), ConnectionFileName);
+            return SaveConnections(ConnectionTreeModel, UsingDatabase, new SaveFilter(), ConnectionFileName);
         }
 
         /// <summary>
@@ -301,18 +352,19 @@ namespace mRemoteNG.Connection
         /// Optional. The name of the property that triggered
         /// this save.
         /// </param>
-        public void SaveConnections(ConnectionTreeModel connectionTreeModel, bool useDatabase, SaveFilter saveFilter, string connectionFileName, bool forceSave = false, string propertyNameTrigger = "")
+        /// <returns>True when the connections were written (or the save was queued in a batch).</returns>
+        public bool SaveConnections(ConnectionTreeModel connectionTreeModel, bool useDatabase, SaveFilter saveFilter, string connectionFileName, bool forceSave = false, string propertyNameTrigger = "")
         {
             if (connectionTreeModel == null)
-                return;
+                return false;
 
             if (!forceSave && !IsConnectionsFileLoaded)
-                return;
+                return false;
 
             if (_batchingSaves)
             {
                 _saveRequested = true;
-                return;
+                return true;
             }
 
             try
@@ -339,10 +391,12 @@ namespace mRemoteNG.Connection
                 ConnectionFileName = connectionFileName;
                 RaiseConnectionsSavedEvent(connectionTreeModel, previouslyUsingDatabase, UsingDatabase, connectionFileName);
                 Runtime.MessageCollector.AddMessage(MessageClass.InformationMsg, "Successfully saved connections");
+                return true;
             }
             catch (Exception ex)
             {
                 Runtime.MessageCollector?.AddExceptionMessage(string.Format(Language.ConnectionsFileCouldNotSaveAs, connectionFileName), ex, logOnly: false);
+                return false;
             }
             finally
             {

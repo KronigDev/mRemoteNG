@@ -277,17 +277,18 @@ namespace mRemoteNG.App
                             switch (CTaskDialog.CommandButtonResult)
                             {
                                 case 0:
-                                    ConnectionsService.NewConnectionsFile(connectionFileName);
-                                    answered = true;
+                                    answered = ConnectionsService.NewConnectionsFile(connectionFileName);
                                     break;
                                 case 1:
                                     LoadConnections(true);
                                     answered = true;
                                     break;
                                 case 2:
-                                    ConnectionsService.NewConnectionsFile(connectionFileName);
-                                    Import.ImportFromFile(ConnectionsService.ConnectionTreeModel.RootNodes[0]);
-                                    answered = true;
+                                    if (ConnectionsService.NewConnectionsFile(connectionFileName))
+                                    {
+                                        Import.ImportFromFile(ConnectionsService.ConnectionTreeModel.RootNodes[0]);
+                                        answered = true;
+                                    }
                                     break;
                                 case 3:
                                     Application.Exit();

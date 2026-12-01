@@ -57,11 +57,12 @@ namespace mRemoteNG.Security.MasterKeys
             (MasterKeyEnvelope Envelope, MasterKey Key)? created = _resolver.CreateNew(displayName);
             if (created == null) return false;
 
-            if (root.MasterKeyProvider != null)
-                _store.Forget(root.MasterKeyProvider.Envelope);
             Apply(root, created.Value.Envelope, created.Value.Key);
             return true;
         }
+
+        /// <summary>Forgets the key of an old master password on this PC (after the change was saved).</summary>
+        public void Forget(MasterKeyEnvelope envelope) => _store.Forget(envelope);
 
         /// <summary>The password an older version protected the file with, or null for the public default key.</summary>
         public static string LegacyCustomPassword(RootNodeInfo root)

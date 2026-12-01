@@ -9,10 +9,26 @@ namespace mRemoteNGTests.UI.Forms
     public class FrmExportPasswordTests
     {
         [Test]
-        public void PasswordsAreOffByDefault()
+        public void PasswordsAreOnByDefaultForTheEncryptedXmlExport()
         {
             using FrmExport form = new();
 
+            Assert.That(form.IncludePassword, Is.EqualTo(new mRemoteNG.Security.SaveFilter().RestrictForExport().SavePassword));
+        }
+
+        [Test]
+        public void ChoosingCsvWithDefaultPasswordsAsks()
+        {
+            using FrmExport form = new();
+            form.Show();
+            int asked = 0;
+            form.ConfirmPlaintextPasswords = () => { asked++; return false; };
+            form.SaveFormat = SaveFormat.mRXML;
+            bool wasOn = form.IncludePassword;
+
+            form.SaveFormat = SaveFormat.mRCSV;
+
+            Assert.That(asked, Is.EqualTo(wasOn ? 1 : 0));
             Assert.That(form.IncludePassword, Is.False);
         }
 
@@ -22,6 +38,7 @@ namespace mRemoteNGTests.UI.Forms
             using FrmExport form = new();
             form.Show();
             int asked = 0;
+            form.IncludePassword = false;
             form.ConfirmPlaintextPasswords = () => { asked++; return false; };
             form.SaveFormat = SaveFormat.mRCSV;
 
@@ -36,6 +53,7 @@ namespace mRemoteNGTests.UI.Forms
         {
             using FrmExport form = new();
             form.Show();
+            form.IncludePassword = false;
             form.ConfirmPlaintextPasswords = () => true;
             form.SaveFormat = SaveFormat.mRCSV;
 

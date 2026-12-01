@@ -167,8 +167,9 @@ namespace mRemoteNG.UI.Forms
             btnOK.Enabled = false;
             SaveFilter exportFilter = new SaveFilter().RestrictForExport();
             chkPassword.Enabled = exportFilter.SavePassword;
-            // Off by default: a CSV export would hold them in clear.
-            chkPassword.Checked = false;
+            // On for the XML export, which is encrypted under the master key; choosing CSV, which
+            // holds them in clear, asks first (CheckPlaintextPasswords).
+            chkPassword.Checked = exportFilter.SavePassword;
             chkPassword.CheckedChanged += (_, _) => CheckPlaintextPasswords();
             cboFileFormat.SelectedIndexChanged += (_, _) => CheckPlaintextPasswords();
             chkUsername.Enabled = exportFilter.SaveUsername;

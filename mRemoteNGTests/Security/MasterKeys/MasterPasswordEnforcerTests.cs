@@ -106,6 +106,7 @@ namespace mRemoteNGTests.Security.MasterKeys
             ResolverCreates("An0ther-Long-Passphrase!");
 
             Assert.That(_enforcer.ChangeMasterPassword(root, "file"), Is.True);
+            _enforcer.Forget(oldEnvelope); // the service does this once the change is saved
 
             Assert.That(_store.TryRecall(oldEnvelope, out _), Is.False);
             Assert.That(root.MasterKeyProvider.Envelope.KeyId, Is.Not.EqualTo(oldEnvelope.KeyId));

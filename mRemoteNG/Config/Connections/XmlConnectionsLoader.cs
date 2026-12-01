@@ -25,13 +25,17 @@ namespace mRemoteNG.Config.Connections
             _connectionFilePath = connectionFilePath;
         }
 
+        /// <summary>Unlocks a file in format 3.0; null for the interactive default.</summary>
+        public Security.MasterKeys.IMasterKeyResolver? MasterKeyResolver { get; set; }
+
         public ConnectionTreeModel Load()
         {
             FileDataProvider dataProvider = new(_connectionFilePath);
             string xmlString = dataProvider.Load();
             XmlConnectionsDeserializer deserializer = new(PromptForPassword)
             {
-                DisplayName = Path.GetFileName(_connectionFilePath)
+                DisplayName = Path.GetFileName(_connectionFilePath),
+                MasterKeyResolver = MasterKeyResolver
             };
             return deserializer.Deserialize(xmlString);
         }
