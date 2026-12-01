@@ -2,7 +2,8 @@ name: Build_and_Release_mR-NB_MultiDeploy
 on:
   push:
     branches:
-      - v1.78.2-dev
+      - dev
+      - main
 
   workflow_dispatch:
     inputs:

@@ -1,10 +1,10 @@
 name: Update Changelog After Renovate PR Merge
 
 on:
-  # 1) Auto on pushes to your repo’s default branch (merge commits included)
+  # 1) Auto on pushes to the dev branch (merge commits included)
   push:
     branches:
-      - v1.78.2-dev
+      - dev
 
   # 2) Manual trigger
   workflow_dispatch:
@@ -13,6 +13,9 @@ on:
         description: 'Run without committing changes'
         required: false
         default: 'true'
+
+permissions:
+  contents: write
 
 jobs:
   update-changelog:

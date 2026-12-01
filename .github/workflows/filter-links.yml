@@ -20,7 +20,7 @@ jobs:
         with:
           script: |
             const githubRepoRegex =
-              /\[[^\]]*\]\((?!https?:\/\/github\.com\/(?:user-attachments\/assets|mRemoteNG)\/)[^\)]*https?:\/\/github\.com\/(?!user-attachments\/assets\/)(?!mRemoteNG\/)[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+[^\s)]*\)|https?:\/\/github\.com\/(?!user-attachments\/assets\/)(?!mRemoteNG\/)[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+[^\s)]*/gi;
+              /\[[^\]]*\]\((?!https?:\/\/github\.com\/(?:user-attachments\/assets|mRemoteNG|KronigDev)\/)[^\)]*https?:\/\/github\.com\/(?!user-attachments\/assets\/)(?!mRemoteNG\/)(?!KronigDev\/)[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+[^\s)]*\)|https?:\/\/github\.com\/(?!user-attachments\/assets\/)(?!mRemoteNG\/)(?!KronigDev\/)[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+[^\s)]*/gi;
   
             // CASE 1: Comment
             if (context.payload.comment) {
