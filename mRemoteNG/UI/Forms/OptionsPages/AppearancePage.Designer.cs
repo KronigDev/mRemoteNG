@@ -44,6 +44,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             chkMinimizeToSystemTray = new MrngCheckBox();
             chkCloseToSystemTray = new MrngCheckBox();
             chkEnableConnectionTreeAnimations = new MrngCheckBox();
+            chkShowStatusIndicatorInTree = new MrngCheckBox();
             pnlOptions = new Panel();
             tableLayoutPanelAppearance = new TableLayoutPanel();
             lblRegistrySettingsUsedInfo = new System.Windows.Forms.Label();
@@ -169,6 +170,20 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             chkEnableConnectionTreeAnimations.Text = "Enable connection tree expand/collapse animations";
             chkEnableConnectionTreeAnimations.UseVisualStyleBackColor = true;
             // 
+            // chkShowStatusIndicatorInTree
+            // 
+            chkShowStatusIndicatorInTree._mice = MrngCheckBox.MouseState.OUT;
+            chkShowStatusIndicatorInTree.AutoSize = true;
+            chkShowStatusIndicatorInTree.Dock = DockStyle.Fill;
+            chkShowStatusIndicatorInTree.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            chkShowStatusIndicatorInTree.Location = new System.Drawing.Point(6, 237);
+            chkShowStatusIndicatorInTree.Margin = new Padding(6, 3, 3, 6);
+            chkShowStatusIndicatorInTree.Name = "chkShowStatusIndicatorInTree";
+            chkShowStatusIndicatorInTree.Size = new System.Drawing.Size(571, 17);
+            chkShowStatusIndicatorInTree.TabIndex = 9;
+            chkShowStatusIndicatorInTree.Text = "Show host status indicator in connection tree";
+            chkShowStatusIndicatorInTree.UseVisualStyleBackColor = true;
+            // 
             // pnlOptions
             // 
             pnlOptions.Controls.Add(tableLayoutPanelAppearance);
@@ -176,7 +191,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             pnlOptions.Location = new System.Drawing.Point(0, 30);
             pnlOptions.Name = "pnlOptions";
             pnlOptions.Padding = new Padding(0, 0, 0, 8);
-            pnlOptions.Size = new System.Drawing.Size(610, 260);
+            pnlOptions.Size = new System.Drawing.Size(610, 286);
             pnlOptions.TabIndex = 8;
             // 
             // tableLayoutPanelAppearance
@@ -192,10 +207,11 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             tableLayoutPanelAppearance.Controls.Add(chkMinimizeToSystemTray, 0, 6);
             tableLayoutPanelAppearance.Controls.Add(chkCloseToSystemTray, 0, 7);
             tableLayoutPanelAppearance.Controls.Add(chkEnableConnectionTreeAnimations, 0, 8);
+            tableLayoutPanelAppearance.Controls.Add(chkShowStatusIndicatorInTree, 0, 9);
             tableLayoutPanelAppearance.Dock = DockStyle.Fill;
             tableLayoutPanelAppearance.Location = new System.Drawing.Point(0, 0);
             tableLayoutPanelAppearance.Name = "tableLayoutPanelAppearance";
-            tableLayoutPanelAppearance.RowCount = 9;
+            tableLayoutPanelAppearance.RowCount = 10;
             tableLayoutPanelAppearance.RowStyles.Add(new RowStyle());
             tableLayoutPanelAppearance.RowStyles.Add(new RowStyle());
             tableLayoutPanelAppearance.RowStyles.Add(new RowStyle());
@@ -205,7 +221,8 @@ namespace mRemoteNG.UI.Forms.OptionsPages
             tableLayoutPanelAppearance.RowStyles.Add(new RowStyle());
             tableLayoutPanelAppearance.RowStyles.Add(new RowStyle());
             tableLayoutPanelAppearance.RowStyles.Add(new RowStyle());
-            tableLayoutPanelAppearance.Size = new System.Drawing.Size(610, 252);
+            tableLayoutPanelAppearance.RowStyles.Add(new RowStyle());
+            tableLayoutPanelAppearance.Size = new System.Drawing.Size(610, 278);
             tableLayoutPanelAppearance.TabIndex = 0;
             // 
             // lblRegistrySettingsUsedInfo
@@ -244,6 +261,7 @@ namespace mRemoteNG.UI.Forms.OptionsPages
         internal MrngCheckBox chkMinimizeToSystemTray;
         internal MrngCheckBox chkCloseToSystemTray;
         internal MrngCheckBox chkEnableConnectionTreeAnimations;
+        internal MrngCheckBox chkShowStatusIndicatorInTree;
         private Panel pnlOptions;
         private TableLayoutPanel tableLayoutPanelAppearance;
         internal System.Windows.Forms.Label lblRegistrySettingsUsedInfo;

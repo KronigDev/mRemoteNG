@@ -12,6 +12,7 @@ using mRemoteNG.Connection;
 using mRemoteNG.Container;
 using mRemoteNG.Properties;
 using mRemoteNG.Themes;
+using mRemoteNG.Tools;
 using mRemoteNG.Tools.Clipboard;
 using mRemoteNG.Tree;
 using mRemoteNG.Tree.ClickHandlers;
@@ -30,6 +31,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
         private readonly PuttySessionsManager _puttySessionsManager = PuttySessionsManager.Instance;
         private readonly StatusImageList _statusImageList = new();
         private ThemeManager _themeManager;
+        private ConnectionStatusChecker _connectionStatusChecker;
 
         private readonly ConnectionTreeSearchTextFilter _connectionTreeSearchTextFilter = new();
 
@@ -133,6 +135,7 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
                 components?.Dispose();
                 _statusImageList?.Dispose();
                 _slowClickRenameHandler?.Dispose();
+                _connectionStatusChecker?.Dispose();
 
                 _themeManager.ThemeChanged -= ThemeManagerOnThemeChanged;
 
@@ -473,6 +476,9 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
             NodeSearcher = new NodeSearcher(newModel);
             ExecutePostSetupActions();
             AutoResizeColumn(Columns[0]);
+
+            _connectionStatusChecker?.Dispose();
+            _connectionStatusChecker = new ConnectionStatusChecker(newModel);
         }
 
         /// <summary>
@@ -527,7 +533,8 @@ namespace mRemoteNG.UI.Controls.ConnectionTree
 
             if (property != nameof(ConnectionInfo.Name)
              && property != nameof(ConnectionInfo.OpenConnections)
-             && property != nameof(ConnectionInfo.Icon))
+             && property != nameof(ConnectionInfo.Icon)
+             && property != nameof(ConnectionInfo.HostStatus))
             {
                 return;
             }
