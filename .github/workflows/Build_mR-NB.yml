@@ -54,8 +54,13 @@ jobs:
     # Only run if:
     # - manual dispatch, OR
     # - push event AND commit message contains "NB release"
+    # Runs on:
+    # - every push to main (full release: portable ZIPs + MSI installer)
+    # - a push to dev whose commit message contains "NB release" (nightly pre-release)
+    # - manual dispatch
     if: >
       github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'push' && contains(github.event.head_commit.message, 'NB release'))
 
     steps:
@@ -303,11 +308,17 @@ jobs:
             throw "Could not extract version and build number"
           }
           $date = Get-Date -Format "yyyyMMdd"
-          $zipName = "mRemoteNG-$date-v$version-NB-$build-${{ matrix.arch }}-${{ matrix.deploy_suffix }}.zip"
+          $channel = if ('${{ github.ref }}' -eq 'refs/heads/main') { 'Release' } else { 'NB' }
+          $zipName = "mRemoteNG-$date-v$version-$channel-$build-${{ matrix.arch }}-${{ matrix.deploy_suffix }}.zip"
+          $msiName = "mRemoteNG-$date-v$version-$channel-$build-${{ matrix.arch }}-Installer.msi"
           $tag = "$date-v$version-NB-($build)"
-          $message = git log -1 --pretty=%B
+          # First line only: a multi-line value would break the step output format.
+          $message = git log -1 --pretty=%s
           echo "message=$message" >> $env:GITHUB_OUTPUT
           echo "zipname=$zipName" >> $env:GITHUB_OUTPUT
+          echo "msiname=$msiName" >> $env:GITHUB_OUTPUT
+          # Handed to the release job, so the release is named after what was built.
+          "version=$version`nbuild=$build`ndate=$date" | Out-File -FilePath "release-info-${{ matrix.arch }}-${{ matrix.deploy_suffix }}.txt" -Encoding utf8
           echo "version=$version" >> $env:GITHUB_OUTPUT
           echo "build=$build" >> $env:GITHUB_OUTPUT
           echo "tag=$tag" >> $env:GITHUB_OUTPUT
@@ -360,11 +371,31 @@ jobs:
           $fileSize = (Get-Item ${{ steps.version.outputs.zipname }}).Length / 1MB
           echo "Size: $([math]::Round($fileSize, 2)) MB"
 
+      - name: (12b) Build MSI installer
+        # The installer packages the x64 framework-dependent build (signed above when signing is configured).
+        if: matrix.deployment == 'framework-dependent' && matrix.arch == 'x64'
+        shell: pwsh
+        run: |
+          dotnet build "$Env:GITHUB_WORKSPACE\mRemoteNGInstaller\Installer\Installer.wixproj" -c Release -p:Platform=x64 -v:minimal
+          if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
+          $msi = Get-ChildItem "$Env:GITHUB_WORKSPACE\mRemoteNGInstaller\Installer\bin\x64\Release" -Recurse -Filter "*.msi" | Select-Object -First 1
+          if (-not $msi) { throw "No MSI was produced" }
+          Copy-Item $msi.FullName -Destination "${{ steps.version.outputs.msiname }}"
+          if ($env:NB_SIGNING_CERT_PATH -and $env:NB_SIGNING_CERT_PASSWORD) {
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -Last 1
+            & $signtool.FullName sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $env:NB_SIGNING_CERT_PATH /p $env:NB_SIGNING_CERT_PASSWORD "${{ steps.version.outputs.msiname }}"
+            if ($LASTEXITCODE -ne 0) { throw "Signing the MSI failed" }
+          }
+          echo "MSI: ${{ steps.version.outputs.msiname }}"
+
       - name: (13) Upload artifacts for combination
         uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.arch }}-${{ matrix.deploy_suffix }}
-          path: ${{ steps.version.outputs.zipname }}
+          path: |
+            ${{ steps.version.outputs.zipname }}
+            *.msi
+            release-info-*.txt
           retention-days: 1
 
   Create-Combined-Release:
@@ -385,17 +416,26 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $assemblyInfoPath = "${{ github.workspace }}\mRemoteNG\Properties\AssemblyInfo.cs"
-          $line = Get-Content $assemblyInfoPath | Where-Object { $_ -match 'AssemblyVersion\("(.+?)"\)' }
-          if ($line -match 'AssemblyVersion\("(?<ver>\d+\.\d+\.\d+)\.(?<build>\d+)"\)') {
-            $version = $matches['ver']
-            $build = $matches['build']
+          # Version and build as the build job saw them (after the T4 transform).
+          $info = Get-ChildItem -Path artifacts -Recurse -Filter "release-info-*.txt" | Select-Object -First 1
+          if (-not $info) { throw "No release information from the build job" }
+          $values = @{}
+          Get-Content $info.FullName | ForEach-Object { $k, $v = $_ -split '=', 2; $values[$k.Trim()] = $v.Trim() }
+          $version = $values['version']
+          $build = $values['build']
+          $date = $values['date']
+          $isMain = '${{ github.ref }}' -eq 'refs/heads/main'
+          # The run number keeps tags unique: the build number only changes about every 17 hours.
+          if ($isMain) {
+            $tag = "v$version.$build-r${{ github.run_number }}"
+            $name = "mRemoteNG $version (build $build)"
           } else {
-            throw "Could not extract version and build number"
+            $tag = "$date-v$version-NB-$build-r${{ github.run_number }}"
+            $name = "mRemoteNG $version NB $build"
           }
-          $date = Get-Date -Format "yyyyMMdd"
-          $tag = "$date-v$version-NB-($build)"
-          $message = git log -1 --pretty=%B
+          echo "name=$name" >> $env:GITHUB_OUTPUT
+          echo "prerelease=$(if ($isMain) { 'false' } else { 'true' })" >> $env:GITHUB_OUTPUT
+          $message = git log -1 --pretty=%s
           echo "version=$version" >> $env:GITHUB_OUTPUT
           echo "build=$build" >> $env:GITHUB_OUTPUT
           echo "tag=$tag" >> $env:GITHUB_OUTPUT
@@ -436,10 +476,12 @@ jobs:
       - name: Collect all release files
         shell: pwsh
         run: |
-          Get-ChildItem -Path artifacts -Recurse -Filter "*.zip" | ForEach-Object {
+          Get-ChildItem -Path artifacts -Recurse -Include "*.zip", "*.msi" | ForEach-Object {
             Copy-Item $_.FullName -Destination .
             echo "Found: $($_.Name)"
           }
+          if (-not (Get-ChildItem -Filter "*.msi")) { throw "The MSI installer is missing" }
+          if ((Get-ChildItem -Filter "*.zip").Count -ne 4) { throw "Expected 4 ZIP packages" }
 
       - name: Create combined release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
@@ -447,12 +489,18 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          name: "mRemoteNG ${{ steps.version.outputs.version }} NB ${{ steps.version.outputs.build }}"
-          files: '*.zip'
+          name: ${{ steps.version.outputs.name }}
+          files: |
+            *.zip
+            *.msi
           body: |
-            ## mRemoteNG ${{ steps.version.outputs.version }} NB Build ${{ steps.version.outputs.build }}
+            ## ${{ steps.version.outputs.name }}
             
             ### 📦 Available Downloads
+            
+            **Installer (MSI)** - x64, installs per machine or per user:
+            - Requires .NET 11 Desktop Runtime on user machine
+            - File: `*-x64-Installer.msi`
             
             **Framework-Dependent (FD)** - Requires .NET 11 Runtime installed:
             - Smaller download size (~15-25 MB)
@@ -475,4 +523,5 @@ jobs:
             ${{ steps.version.outputs.message }}
 
           draft: false
-          prerelease: true
+          prerelease: ${{ steps.version.outputs.prerelease == 'true' }}
+          make_latest: ${{ steps.version.outputs.prerelease == 'true' && 'false' || 'true' }}

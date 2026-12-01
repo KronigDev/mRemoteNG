@@ -53,10 +53,14 @@ GitHub Actions:
 
 * **CI Build and Test** (`.github/workflows/CI.yml`) builds the application and runs all tests on every push and
   pull request to `dev` and `main`.
-* **Build_and_Release_mR-NB_MultiDeploy** (`.github/workflows/Build_mR-NB.yml`) builds x64 and ARM64, each
-  framework-dependent and self-contained, and publishes them as a GitHub release of this repository. It runs
-  when a commit message on `dev` or `main` contains `NB release`, or when started by hand.
-  The binaries are signed if the secrets `NB_SIGNING_CERT_BASE64` and `NB_SIGNING_CERT_PASSWORD` are set.
+* **Build_and_Release_mR-NB_MultiDeploy** (`.github/workflows/Build_mR-NB.yml`) builds all packages and
+  publishes them as a GitHub release of this repository:
+  * x64 and ARM64 ZIPs, each framework-dependent (FD) and self-contained (SC, portable)
+  * the x64 MSI installer
+
+  It runs on **every push to `main`** (a full release, marked as latest), on a push to `dev` whose commit
+  message contains `NB release` (a nightly pre-release), and when started by hand.
+  The binaries and the MSI are signed if the secrets `NB_SIGNING_CERT_BASE64` and `NB_SIGNING_CERT_PASSWORD` are set.
 * **Update Changelog After Renovate PR Merge** adds dependency updates to the changelog.
 
 ## Installation
@@ -80,19 +84,19 @@ x64 and ARM64 only.
 
 ### Download
 
-Builds of this fork are published under **Releases** of this repository:
+Builds of this fork are published under **Releases** of this repository (every push to `main` makes one):
 
-* `*-FD.zip` – framework-dependent, needs the .NET 11 Desktop Runtime
-* `*-SC.zip` – self-contained, runs without an installed runtime
+* `*-x64-Installer.msi` – installer (x64), needs the .NET 11 Desktop Runtime
+* `*-FD.zip` – portable, framework-dependent, needs the .NET 11 Desktop Runtime
+* `*-SC.zip` – portable, self-contained, runs without an installed runtime
 
-Unzip and start `mRemoteNG.exe`. The release workflow does not build an MSI; the WiX installer project is in
-`mRemoteNGInstaller` and can be built locally.
+For the ZIPs: unzip and start `mRemoteNG.exe`.
 
 > The official mRemoteNG downloads (website, winget) install the upstream version, not this fork.
 
 ### Command line install (MSI)
 
-If you built the MSI yourself, it can be installed from the command line:
+The MSI can be installed from the command line:
 
 `msiexec /i C:\Path\To\mRemoteNG-Installer.msi [/qn] [INSTALLDIR=value] [IGNOREPREREQUISITES=value] [/lv* <log path>]`
 
