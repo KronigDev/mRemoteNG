@@ -378,6 +378,11 @@ jobs:
         run: |
           dotnet build "$Env:GITHUB_WORKSPACE\mRemoteNGInstaller\Installer\Installer.wixproj" -c Release -p:Platform=x64 -v:minimal
           if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
+          # Without CustomAction.config in the custom action package the installer rolls back with error 1603.
+          $rsp = Get-ChildItem "$Env:GITHUB_WORKSPACE\mRemoteNGInstaller\CustomActions\obj" -Recurse -Filter "CustomActions.CA.rsp" | Select-Object -First 1
+          if (-not $rsp -or -not (Select-String -Path $rsp.FullName -Pattern "CustomAction.config" -Quiet)) {
+            throw "CustomAction.config is not packed into CustomActions.CA.dll"
+          }
           $msi = Get-ChildItem "$Env:GITHUB_WORKSPACE\mRemoteNGInstaller\Installer\bin\x64\Release" -Recurse -Filter "*.msi" | Select-Object -First 1
           if (-not $msi) { throw "No MSI was produced" }
           Copy-Item $msi.FullName -Destination "${{ steps.version.outputs.msiname }}"

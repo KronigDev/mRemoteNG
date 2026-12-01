@@ -46,6 +46,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Packed into CustomActions.CA.dll by the DTF targets (Content items only). Without it the
+         custom action host loads the .NET 2.0 runtime, cannot load this net481 assembly and the
+         whole installation rolls back with error 1603. -->
+    <Content Include="CustomAction.config" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="WixToolset.Dtf.CustomAction" />
     <PackageReference Include="WixToolset.Dtf.WindowsInstaller" />
   </ItemGroup>
