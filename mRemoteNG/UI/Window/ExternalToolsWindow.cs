@@ -77,6 +77,15 @@ namespace mRemoteNG.UI.Window
             tableLayoutPanel1.SetColumnSpan(_passwordOnCommandLineWarning, 3);
 
             ArgumentsCheckBox.TextChanged += (_, _) => UpdatePasswordWarning();
+            // Windows passes no environment to an elevated process, so the option cannot work there.
+            RunElevatedCheckBox.CheckedChanged += (_, _) => UpdatePasswordInEnvironmentEnabled();
+        }
+
+        private void UpdatePasswordInEnvironmentEnabled()
+        {
+            _passwordInEnvironmentCheckBox.Enabled = !RunElevatedCheckBox.Checked;
+            if (RunElevatedCheckBox.Checked)
+                _passwordInEnvironmentCheckBox.Checked = false;
         }
 
         private void UpdatePasswordWarning()
@@ -211,6 +220,7 @@ namespace mRemoteNG.UI.Window
             ShowOnToolbarCheckBox.Checked = selectedTool?.ShowOnToolbar ?? false;
             RunElevatedCheckBox.Checked = selectedTool?.RunElevated ?? false;
             _passwordInEnvironmentCheckBox.Checked = selectedTool?.PasswordInEnvironment ?? false;
+            UpdatePasswordInEnvironmentEnabled();
             WaitForExitCheckBox.Enabled = !TryToIntegrateCheckBox.Checked;
             UpdatePasswordWarning();
 

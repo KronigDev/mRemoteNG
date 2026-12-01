@@ -46,6 +46,18 @@ namespace mRemoteNGTests.Tools
         }
 
         [Test]
+        public void IntegratedToolAlsoGetsTheVariable()
+        {
+            ExternalTool tool = new("tool", Cmd, "/c echo %HOSTNAME%") { PasswordInEnvironment = true, TryIntegrate = true };
+
+            ProcessStartInfo startInfo = mRemoteNG.Connection.Protocol.IntegratedProgram.BuildStartInfo(tool, Connection);
+
+            Assert.That(startInfo.Environment["MRNG_PASSWORD"], Is.EqualTo("tool-secret"));
+            Assert.That(startInfo.Arguments, Does.Contain("srv"));
+            Assert.That(startInfo.UseShellExecute, Is.False);
+        }
+
+        [Test]
         public void ArgumentsStillWorkAsBefore()
         {
             ExternalTool tool = new("tool", Cmd, "/c echo %HOSTNAME%");

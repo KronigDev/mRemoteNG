@@ -15,6 +15,27 @@ namespace mRemoteNG.Connection.Protocol
     [SupportedOSPlatform("windows")]
     public class IntegratedProgram : ProtocolBase
     {
+        /// <summary>How an integrated external tool is started, including the password variable when the tool asks for it.</summary>
+        internal static ProcessStartInfo BuildStartInfo(ExternalTool tool, ConnectionInfo connectionInfo)
+        {
+            ExternalToolArgumentParser argParser = new(connectionInfo);
+            string parsedFileName = argParser.ParseArguments(tool.FileName);
+
+            // Validate the executable path to prevent command injection
+            PathValidator.ValidateExecutablePathOrThrow(parsedFileName, nameof(tool.FileName));
+
+            ProcessStartInfo startInfo = new()
+            {
+                // UseShellExecute = false: no elevation here, and the environment can be passed
+                UseShellExecute = false,
+                FileName = parsedFileName,
+                Arguments = argParser.ParseArguments(tool.Arguments)
+            };
+            if (tool.PasswordInEnvironment)
+                startInfo.Environment[ExternalTool.PasswordVariableName] = argParser.ResolvePassword();
+            return startInfo;
+        }
+
         #region Private Fields
 
         private ExternalTool _externalTool;
@@ -66,23 +87,9 @@ namespace mRemoteNG.Connection.Protocol
                     return false;
                 }
 
-                ExternalToolArgumentParser argParser = new(_externalTool.ConnectionInfo);
-                string parsedFileName = argParser.ParseArguments(_externalTool.FileName);
-                string parsedArguments = argParser.ParseArguments(_externalTool.Arguments);
-
-                // Validate the executable path to prevent command injection
-                PathValidator.ValidateExecutablePathOrThrow(parsedFileName, nameof(_externalTool.FileName));
-
                 _process = new Process
                 {
-                    StartInfo =
-                    {
-                        // Use UseShellExecute = false for better security
-                        // Only use true if we need runas for elevation (which IntegratedProgram doesn't use)
-                        UseShellExecute = false,
-                        FileName = parsedFileName,
-                        Arguments = parsedArguments
-                    },
+                    StartInfo = BuildStartInfo(_externalTool, _externalTool.ConnectionInfo),
                     EnableRaisingEvents = true
                 };
 
