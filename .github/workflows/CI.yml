@@ -76,8 +76,10 @@ jobs:
 
       - name: Run tests
         shell: pwsh
+        timeout-minutes: 30
         run: |
-          dotnet test "$env:GITHUB_WORKSPACE\mRemoteNGTests\mRemoteNGTests.csproj" --no-build --no-restore -c Release -p:Platform=x64 --logger "trx;LogFileName=results.trx" --results-directory "$env:GITHUB_WORKSPACE\TestResults"
+          # --blame-hang: a test that hangs (e.g. on a dialog) fails after 5 minutes and is named in the log.
+          dotnet test "$env:GITHUB_WORKSPACE\mRemoteNGTests\mRemoteNGTests.csproj" --no-build --no-restore -c Release -p:Platform=x64 --logger "trx;LogFileName=results.trx" --logger "console;verbosity=normal" --results-directory "$env:GITHUB_WORKSPACE\TestResults" --blame-hang --blame-hang-timeout 5m
 
       - name: Upload test results
         if: always()
